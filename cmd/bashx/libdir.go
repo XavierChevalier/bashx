@@ -39,7 +39,7 @@ func libDir() (string, error) {
 		base = os.TempDir()
 	}
 	parent := filepath.Join(base, "bashx")
-	dir := filepath.Join(parent, fmt.Sprintf("lib-%s-%s", version, hex.EncodeToString(sum.Sum(nil))[:12]))
+	dir := filepath.Join(parent, fmt.Sprintf("lib-%s-%s", versionString(), hex.EncodeToString(sum.Sum(nil))[:12]))
 	if _, err := os.Stat(filepath.Join(dir, "bashx.sh")); err == nil {
 		return dir, nil
 	}

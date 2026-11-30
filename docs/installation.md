@@ -39,15 +39,19 @@ it. Put it anywhere on your `PATH`.
 
 ### A. Download the release binary
 
+Each [release](https://github.com/XavierChevalier/bashx/releases/latest) has
+an archive for Linux and macOS (amd64, arm64), with a `checksums.txt`.
+
 <!-- x-release-please-start-version -->
 ```bash
 version=0.2.0
 os="$(uname -s | tr '[:upper:]' '[:lower:]')"                      # linux, darwin
 arch="$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"      # amd64, arm64
 base="https://github.com/XavierChevalier/bashx/releases/download/v${version}"
-curl -fsSLO "${base}/bashx-${os}-${arch}" -O "${base}/bashx-${os}-${arch}.sha256"
-sha256sum -c "bashx-${os}-${arch}.sha256"        # macOS: shasum -a 256 -c
-install -m 755 "bashx-${os}-${arch}" ~/.local/bin/bashx
+curl -fsSLO "${base}/bashx_${version}_${os}_${arch}.tar.gz" -O "${base}/checksums.txt"
+sha256sum --ignore-missing -c checksums.txt     # macOS: shasum -a 256 --ignore-missing -c
+tar -xzf "bashx_${version}_${os}_${arch}.tar.gz" bashx
+install bashx ~/.local/bin/
 ```
 <!-- x-release-please-end -->
 

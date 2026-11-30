@@ -11,9 +11,9 @@ in `~/.bashrc` (after `go install`: `$(go env GOPATH)/bin`). See
 [Installation](installation.md#install).
 
 **`cannot execute binary file: Exec format error`**
-The binary is for another platform: download the one `uname -s` and
-`uname -m` name (`bashx-linux-arm64` on an ARM Linux, `bashx-darwin-arm64` on
-Apple silicon).
+The binary is for another platform: download the archive `uname -s` and
+`uname -m` name (`…_linux_arm64.tar.gz` on an ARM Linux, `…_darwin_arm64.tar.gz`
+on Apple silicon).
 
 **`EPOCHREALTIME: unbound variable`, `declare: -A: invalid option`, `mapfile: command not found`**
 Bash is older than 5.0 (macOS ships 3.2). Install a recent bash and make sure

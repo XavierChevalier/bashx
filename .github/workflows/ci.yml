@@ -21,7 +21,7 @@ jobs:
       - run: shellcheck --version
       - run: shellcheck -x -S warning $(git ls-files '*.sh' '*.bash')
 
-  # The command (cmd/bashx): format, vet, unit tests.
+  # The command (cmd/bashx): format, vet, unit tests, release configuration.
   go:
     runs-on: ubuntu-latest
     steps:
@@ -31,7 +31,14 @@ jobs:
           go-version-file: go.mod
       - run: test -z "$(gofmt -l cmd lib)" || { gofmt -l cmd lib; exit 1; }
       - run: go vet ./...
+      - name: go.mod is tidy
+        run: go mod tidy && git diff --exit-code go.mod
       - run: go test ./...
+      - name: GoReleaser configuration
+        uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: "~> v2"
+          args: check
 
   # The suite runs a binary built with -cover: it measures the Go code the
   # bash tests reach, next to the bash line coverage (BASHX_LIB: the test API
