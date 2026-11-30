@@ -6,8 +6,9 @@ import (
 	"testing"
 )
 
-// release-please bumps them together; a hand edit of one would ship a wrong
-// `bashx version` or a changelog out of step with the tag.
+// release-please bumps them together; a hand edit of one would leave the
+// changelog out of step with the tag. The binary's own version comes from the
+// tag (ldflags or the module version), not from a file.
 func TestAgreesOnTheVersionEverywhere(t *testing.T) {
 	read := func(path, pattern string) string {
 		t.Helper()
@@ -23,7 +24,6 @@ func TestAgreesOnTheVersionEverywhere(t *testing.T) {
 	}
 	manifest := read("../../.release-please-manifest.json", `"\."\s*:\s*"([^"]+)"`)
 	for path, got := range map[string]string{
-		"version.go":   version,
 		"version.txt":  read("../../version.txt", `^(\S+)`),
 		"CHANGELOG.md": read("../../CHANGELOG.md", `(?m)^## \[([0-9][^\]]*)\]`),
 	} {

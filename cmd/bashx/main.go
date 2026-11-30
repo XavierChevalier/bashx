@@ -22,7 +22,7 @@ Usage: bashx <command> [options]
   version                  print the version
 
 `+"`bashx <command> --help`"+` details each command. Docs: docs/ in the repository.
-`, version)
+`, versionString())
 }
 
 func main() {
@@ -45,7 +45,7 @@ func main() {
 			return 0
 		}
 	case "version", "--version", "-v":
-		fmt.Println("bashx " + version)
+		fmt.Println("bashx " + versionString())
 		return
 	case "help", "--help", "-h":
 		usage()

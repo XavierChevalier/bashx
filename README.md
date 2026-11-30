@@ -33,7 +33,7 @@ bashx version
 ```
 <!-- x-release-please-end -->
 
-Or download `bashx-<os>-<arch>` (Linux, macOS; amd64, arm64) from the
+Or download `bashx_<version>_<os>_<arch>.tar.gz` (Linux, macOS; amd64, arm64) from the
 [latest release](https://github.com/XavierChevalier/bashx/releases/latest).
 Requirements, macOS, CI and checksums: [Installation](docs/installation.md).
 

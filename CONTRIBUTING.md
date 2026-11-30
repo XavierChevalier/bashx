@@ -64,14 +64,17 @@ Nothing to do by hand but merging:
    pull request named `chore: release X.Y.Z`, which:
    - adds the `X.Y.Z` section to `CHANGELOG.md`, from the commits since the
      last release;
-   - sets the version in `cmd/bashx/version.go`, `version.txt`,
-     `.release-please-manifest.json` and the version shown in the docs.
+   - sets the version in `version.txt`, `.release-please-manifest.json`
+     and the version shown in the docs.
 2. Merging that pull request:
    - tags `vX.Y.Z`;
    - publishes the GitHub release, with the changelog section as its notes;
-   - builds the binary for Linux and macOS, amd64 and arm64, and attaches
-     each one (`bashx-<os>-<arch>`) with its `.sha256`. `go install
-     …/cmd/bashx@vX.Y.Z` works from the tag itself.
+   - builds the binaries with GoReleaser (Linux and macOS, amd64 and
+     arm64, version stamped in, test API embedded) and attaches them with
+     `checksums.txt`.
+
+`go install github.com/XavierChevalier/bashx/cmd/bashx@vX.Y.Z` works as soon
+as the tag exists, and reports that version too.
 
 To force a version, add a commit with a `Release-As: 1.0.0` footer:
 

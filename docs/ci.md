@@ -19,9 +19,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install bashx
         run: |
-          curl -fsSL -o /usr/local/bin/bashx \
-            https://github.com/XavierChevalier/bashx/releases/download/v0.2.0/bashx-linux-amd64
-          chmod +x /usr/local/bin/bashx
+          curl -fsSL https://github.com/XavierChevalier/bashx/releases/download/v0.2.0/bashx_0.2.0_linux_amd64.tar.gz |
+            tar -xz -C /usr/local/bin bashx
       - run: bashx test --coverage=coverage --report=junit
       - run: bashx coverage report -f markdown coverage/covered.tsv >>"$GITHUB_STEP_SUMMARY"
 ```

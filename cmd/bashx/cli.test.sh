@@ -14,7 +14,7 @@ test_should_list_its_commands() {
 }
 
 test_should_print_its_version() {
-  assert "$("${BASHX}" version)" matches '^bashx [0-9]+\.[0-9]+\.[0-9]+$'
+  assert "$("${BASHX}" version)" matches '^bashx ([0-9]+\.[0-9]+\.[0-9]+.*|dev)$'
   assert "$("${BASHX}" --version)" == "$("${BASHX}" version)"
 }
 
