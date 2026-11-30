@@ -4,6 +4,25 @@ Every release is listed here, newest first. From 0.1.0 on, this file is
 written by the release workflow from the commit messages: see
 [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
+## [0.3.0](https://github.com/XavierChevalier/bashx/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* there is no bin/bashx any more: install the binary (go install github.com/XavierChevalier/bashx/cmd/bashx@vX.Y.Z, or the release's bashx-<os>-<arch>). Vendoring bashx as a submodule no longer gives a runnable command; set BASHX_LIB to a copy of lib/ to give tests another test API.
+* bashx needs its binary: Go to build it, or network access to download it, or the release archive. perl, GNU timeout, shuf and realpath are no longer needed. bash lib/runner.sh and the other lib/*.sh commands no longer exist: use bin/bashx.
+
+### Features
+
+* run bashx test, coverage and mutate from a Go binary ([3f46607](https://github.com/XavierChevalier/bashx/commit/3f46607c8736724b2009b0446513d035d44b5c31))
+* ship bashx as one binary, with the test API inside ([9270032](https://github.com/XavierChevalier/bashx/commit/9270032bfde71009647f54d0b7311fa72494d29d))
+
+
+### Bug Fixes
+
+* give test files the logical working directory ([965f795](https://github.com/XavierChevalier/bashx/commit/965f7955a5453de97a645f1dd11ef835fbe47d1d))
+* **mutate:** round the tests' unmutated time up ([29adfe6](https://github.com/XavierChevalier/bashx/commit/29adfe613593962e5ec00875f6929e7e597166f0))
+
 ## [0.2.0](https://github.com/XavierChevalier/bashx/compare/v0.1.1...v0.2.0) (2026-11-26)
 
 
