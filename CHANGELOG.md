@@ -9,8 +9,8 @@ written by the release workflow from the commit messages: see
 
 ### ⚠ BREAKING CHANGES
 
-* there is no bin/bashx any more: install the binary (go install github.com/XavierChevalier/bashx/cmd/bashx@vX.Y.Z, or the release's bashx-<os>-<arch>). Vendoring bashx as a submodule no longer gives a runnable command; set BASHX_LIB to a copy of lib/ to give tests another test API.
-* bashx needs its binary: Go to build it, or network access to download it, or the release archive. perl, GNU timeout, shuf and realpath are no longer needed. bash lib/runner.sh and the other lib/*.sh commands no longer exist: use bin/bashx.
+* there is no bin/bashx any more: install the binary (go install github.com/XavierChevalier/bashx/cmd/bashx@vX.Y.Z, or the release archive bashx_<version>_<os>_<arch>.tar.gz, checked with checksums.txt). Vendoring bashx as a submodule no longer gives a runnable command; set BASHX_LIB to a copy of lib/ to give tests another test API.
+* bashx needs its binary: Go to build it, or network access to download it, or the release archive. perl, GNU timeout, shuf and realpath are no longer needed. bash lib/runner.sh and the other lib/*.sh commands no longer exist: use the bashx binary.
 
 ### Features
 
