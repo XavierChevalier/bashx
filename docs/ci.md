@@ -21,10 +21,17 @@ jobs:
         run: |
           curl -fsSL https://github.com/XavierChevalier/bashx/releases/download/v0.3.0/bashx_0.2.0_linux_amd64.tar.gz |
             tar -xz -C /usr/local/bin bashx
-      - run: bashx test --coverage=coverage --report=junit
+      - run: bashx test --coverage=coverage --report=markdown --annotate=github
+      - if: always()
+        run: cat test_report.markdown >>"$GITHUB_STEP_SUMMARY"
       - run: bashx coverage report -f markdown coverage/covered.tsv >>"$GITHUB_STEP_SUMMARY"
 ```
 <!-- x-release-please-end -->
+
+`--annotate=github` puts each failed case on the line of its failed
+assertion, in the pull request's "Files changed" tab and on the run page.
+The Markdown report in the job summary gives the counts and the output; no
+bot comment needed on the pull request.
 
 Or with Go, which GitHub's runners have:
 

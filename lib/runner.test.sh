@@ -301,6 +301,28 @@ test::main'
   assert "${rc}" == 1  # unknown format
 }
 
+# One ::error per failed case, on the line of its assertion, path from the
+# workspace; nothing for passing or skipped cases.
+test_should_annotate_failed_cases_for_github() {
+  local tmp out rc=0
+  tmp="$(test::tmp_dir)"
+  write_stub "${tmp}/tests/bad.test.sh" 'echo "crashed"; exit 1'
+  write_stub "${tmp}/tests/cases.test.sh" 'source "${BASHX_LIB}/bashx.sh"
+test_should_pass() { :; }
+test_should_compare() { assert "1, 2" == "1, 3"; }
+test_should_wait() { test::skip "later"; }
+test::main'
+  out="$(cd "${tmp}" && GITHUB_WORKSPACE="${tmp}" run_runner tests --annotate=github 2>&1)" || true
+  assert "${out}" contains '::error file=tests/bad.test.sh,title=(whole file)::crashed'
+  assert "${out}" contains '::error file=tests/cases.test.sh,line=5,title=should compare::'
+  assert "${out}" contains 'expected: 1, 3%0A'
+  assert "$(grep -c '^::error ' <<<"${out}")" == 2
+  out="$(cd "${tmp}" && run_runner tests 2>&1)" || true
+  assert "${out}" !contains '::error'
+  (cd "${tmp}" && run_runner tests --annotate=gitlab >/dev/null 2>&1) || rc=$?
+  assert "${rc}" == 2  # unknown format
+}
+
 # A file that dies after its last passing case still shows in the cases.
 test_should_report_a_file_failing_after_its_cases_as_a_failed_case() {
   local tmp
