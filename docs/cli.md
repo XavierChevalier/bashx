@@ -40,6 +40,7 @@ current directory, or the current directory outside git. Details:
 | `--record-durations=FILE` | | Write each file's duration to `FILE` (directories created). |
 | `--coverage=DIR` | | Trace the run, write `DIR/covered.tsv`, print `🧭 Coverage: covered=… coverable=… pct=…`. See [Coverage](coverage.md). |
 | `--report=FORMAT` | | Also write `test_report.FORMAT` in the current directory: `markdown`, `json` or `junit`. |
+| `--annotate=github` | | After the summary, print one GitHub Actions `::error` command per failed case: the case name, its output, the test file and the line of the failed assertion in it. On a runner, GitHub shows them on the run and on the pull request diff. Paths are relative to `GITHUB_WORKSPACE`, or the current directory. |
 | `--filter=TEXT` | | Only the cases whose description contains `TEXT` (sets `BASHX_FILTER`). Files without a match report 0 cases. |
 | `-v`, `--verbose` | | Show what passing cases print too (sets `BASHX_VERBOSE`). By default a case's output shows only when it fails or is skipped. |
 | `-h`, `--help` | | Print the help. |
@@ -54,6 +55,7 @@ bashx test tests/integration                  # one directory
 bashx test --kind=unit --jobs=4               # unit tests, 4 at a time
 bashx test --timeout=300 --report=junit       # slow suite, JUnit for the CI
 bashx test --shard=2/3                        # second third of the files
+bashx test --annotate=github                  # failures on the GitHub diff
 bashx test --coverage=coverage                # with line coverage
 bashx test --record-durations=.bashx/durations.tsv
 ```

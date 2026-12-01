@@ -29,6 +29,7 @@ Runs every *.test.sh under <root> (default: the git root, or the current dir).
   --record-durations=FILE write each file's wall time to FILE
   --coverage=DIR          trace the run, write DIR/covered.tsv, print the score
   --report=FORMAT         also write test_report.FORMAT (markdown, json, junit)
+  --annotate=github       also print a GitHub Actions error per failed case
   --filter=TEXT           only the cases whose description contains TEXT
   -v, --verbose           show what passing cases print, too
   -h, --help              this help
@@ -481,7 +482,7 @@ func runnerMain(lib string, args []string) int {
 		timeoutStr = "60"
 	}
 	shard := "1/1"
-	var durations, recordDurations, coverageDir, report, root string
+	var durations, recordDurations, coverageDir, report, annotate, root string
 	for _, arg := range args {
 		key, value, _ := strings.Cut(arg, "=")
 		switch {
@@ -501,6 +502,8 @@ func runnerMain(lib string, args []string) int {
 			coverageDir = value
 		case key == "--report":
 			report = value
+		case key == "--annotate":
+			annotate = value
 		case key == "--filter":
 			os.Setenv("BASHX_FILTER", value)
 		case arg == "-v" || arg == "--verbose":
@@ -521,6 +524,10 @@ func runnerMain(lib string, args []string) int {
 		} else {
 			root, _ = os.Getwd()
 		}
+	}
+	if annotate != "" && annotate != "github" {
+		fmt.Fprintf(os.Stderr, "Unknown annotation format: %s (github)\n", annotate)
+		return 2
 	}
 	if st, err := os.Stat(root); err != nil || !st.IsDir() {
 		fmt.Fprintf(os.Stderr, "Not a directory: %s\n", root)
@@ -644,6 +651,17 @@ func runnerMain(lib string, args []string) int {
 		}
 	}
 	r.logFile.Close()
+
+	if annotate == "github" {
+		casesData, _ := os.ReadFile(filepath.Join(work, "cases.tsv"))
+		base := os.Getenv("GITHUB_WORKSPACE")
+		if base == "" {
+			base, _ = os.Getwd()
+		}
+		for _, a := range githubAnnotations(root, absDir(base), string(casesData)) {
+			fmt.Println(a)
+		}
+	}
 
 	if report != "" {
 		logData, _ := os.ReadFile(filepath.Join(work, "combined.log"))
