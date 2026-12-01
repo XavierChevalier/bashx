@@ -9,13 +9,11 @@ written by the release workflow from the commit messages: see
 
 ### Features
 
-* --annotate=github prints a GitHub Actions error per failed case ([79abfa1](https://github.com/XavierChevalier/bashx/commit/79abfa1ab63d06a444a1a972a6a29acde8dd52f0))
 * --annotate=github prints a GitHub Actions error per failed case ([1a5b585](https://github.com/XavierChevalier/bashx/commit/1a5b5850db1a4850ea3d6ddd69ca7ba9607a0d10))
 
 
 ### Documentation
 
-* the CI install snippet downloads the released archive ([42400a3](https://github.com/XavierChevalier/bashx/commit/42400a3c9799ca7a56552354f782ea949c22c0c6))
 * the CI install snippet downloads the released archive ([e566c91](https://github.com/XavierChevalier/bashx/commit/e566c912a2556b9a89034f0dbe66c046535293c2))
 
 ## [0.3.0](https://github.com/XavierChevalier/bashx/compare/v0.2.0...v0.3.0) (2026-11-30)
