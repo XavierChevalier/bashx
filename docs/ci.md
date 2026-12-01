@@ -18,9 +18,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install bashx
+        env:
+          BASHX_VERSION: 0.3.0
         run: |
-          curl -fsSL https://github.com/XavierChevalier/bashx/releases/download/v0.3.0/bashx_0.2.0_linux_amd64.tar.gz |
-            tar -xz -C /usr/local/bin bashx
+          curl -fsSL "https://github.com/XavierChevalier/bashx/releases/download/v${BASHX_VERSION}/bashx_${BASHX_VERSION}_linux_amd64.tar.gz" |
+            sudo tar -xz -C /usr/local/bin bashx
       - run: bashx test --coverage=coverage --report=markdown --annotate=github
       - if: always()
         run: cat test_report.markdown >>"$GITHUB_STEP_SUMMARY"
