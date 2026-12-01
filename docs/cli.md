@@ -205,7 +205,7 @@ instead.
 <!-- x-release-please-start-version -->
 ```console
 $ bashx version
-bashx 0.3.0
+bashx 0.4.0
 ```
 <!-- x-release-please-end -->
 
