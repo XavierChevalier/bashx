@@ -38,8 +38,8 @@ test_should_keep_the_last_three_archives() {
 
 Every function whose name starts with `test_` is a case. Its description is
 its name without `test_`, underscores turned into spaces: `should keep the
-last three archives`. [`test::main`](#testmain) runs them in the order they
-are defined in the file.
+last three archives`. They run in the order they are defined in the file,
+once it is read ([`test::main`](#testmain)).
 
 Each case runs in a subshell, with errexit on, stdin closed, and its own
 temporary directory and `bin/` directory (first on `PATH`). What it prints
@@ -66,7 +66,9 @@ test::main
 
 Runs every `test_*` function not run yet, in the order of the file (once per
 row for those with a [table](#testcases)), then prints the file's result and
-returns 1 when a case failed. Make it the last line of the file.
+returns 1 when a case failed. Optional: when a file has no `test::main` line,
+`bashx.sh` runs it once the file is read. Called again after the result is
+printed, it does nothing.
 
 ```text
 └── ✓ All 3 tests passed (24ms)
@@ -74,7 +76,8 @@ returns 1 when a case failed. Make it the last line of the file.
 └── ✗ Failed: 1 / Passed: 2 / Total: 3 (30ms)
 ```
 
-Forgotten, the file fails anyway, with
+When `bashx.sh` is not sourced by the script bash runs (from a function, or
+`bash -c`), nothing runs the cases for you: the file then fails with
 `✗ 2 test_* function(s) never ran: end the file with test::main`.
 
 ### test::cases

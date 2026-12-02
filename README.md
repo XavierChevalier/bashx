@@ -58,12 +58,10 @@ test_should_add_two_integers() {
   assert "$(calc::add 2 3)" == 5
   assert "$(calc::add 2 -3)" == -1
 }
-
-test::main
 ```
 
-Every `test_*` function is a case, named after the function; `test::main`
-runs them all.
+Every `test_*` function is a case, named after the function; they all run
+once the file is read.
 
 Run every `*.test.sh` of the project:
 

@@ -40,8 +40,10 @@ with its own `.git` (a submodule, a clone) is a separate project. Run
 `bashx test <that directory>` to test it.
 
 **`✗ N test_* function(s) never ran: end the file with test::main`**
-The file defines cases but never runs them: add `test::main` as its last
-line. (`test::run` lines for every case work too.)
+The file defines cases but nothing ran them. `bashx.sh` runs them by itself
+only when the script bash runs sources it outside any function; otherwise
+add `test::main` as the file's last line. A line that is exactly `test::main`
+anywhere in the file (in a heredoc too) also turns this off.
 
 **A case fails with no assertion message**
 A command failed before any assertion, and errexit ended the case. Its error

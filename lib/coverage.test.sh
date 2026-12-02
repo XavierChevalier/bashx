@@ -160,9 +160,3 @@ test_should_refuse_an_unknown_command_or_format() {
   coverage report -f xml /dev/null >/dev/null 2>&1 || rc=$?
   assert "${rc}" == 1
 }
-
-function main() {
-  test::main
-}
-
-main "$@"

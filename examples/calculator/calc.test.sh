@@ -37,5 +37,3 @@ test_should_refuse_what_is_not_an_integer() {
   capture calc::sign ""
   assert "${STATUS}" == 2
 }
-
-test::main

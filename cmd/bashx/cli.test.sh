@@ -51,5 +51,3 @@ test_should_hand_mutate_and_coverage_their_arguments() {
   assert "$("${BASHX}" mutate -h)" contains "Usage: bashx mutate"
   assert "$("${BASHX}" coverage report -h)" contains "Usage: bashx coverage report"
 }
-
-test::main

@@ -19,8 +19,6 @@ test_should_keep_the_last_three_archives() {         # 3. one function per case
   backup::prune "${dir}" 3
   assert "$(cd "${dir}" && echo *)" == "3.tar 4.tar 5.tar"
 }
-
-test::main                                            # 4. run the cases
 ```
 
 1. `BASHX_LIB` is set by `bashx test`. Outside it, `$(bashx lib)` finds the
@@ -30,9 +28,11 @@ test::main                                            # 4. run the cases
 3. A case is any function whose name starts with `test_`. Name it after the
    behaviour it checks: the name, without `test_` and with spaces, is what
    the output shows.
-4. `test::main` runs every `test_*` function in the order of the file,
-   prints the tally, and fails the file when a case failed. Forget it and
-   the file fails with a message saying so.
+4. Once the file is read, every `test_*` function runs in the order of the
+   file, the tally is printed, and the file fails when a case failed. An
+   explicit `test::main` as the last line does the same, as in bashx ≤ 0.4.
+   Code above the `source` of `bashx.sh` runs twice (see
+   [How it works](how-it-works.md#a-case)): keep it to the shebang.
 
 Optional kinds: `backup.unit.test.sh`, `backup.integration.test.sh`… let you
 run a subset with `bashx test --kind=unit`. Any word works as a kind.
@@ -229,9 +229,9 @@ fi
 
 `bashx.sh` sets an EXIT trap that removes the file's tmp dir, fails the file
 when a case failed, and fails it when it defines `test_*` functions that
-never ran (`test::main` forgotten). It does not run the cases itself: under a
-trap, bash 5.0 changes what a `return` without argument returns, which would
-change the code under test.
+never ran. It does not run the cases itself: under a trap, bash 5.0 changes
+what a `return` without argument returns, which would change the code under
+test.
 
 If the code under test sets its own EXIT trap, chain the existing one
 instead of replacing it, or call it from yours.

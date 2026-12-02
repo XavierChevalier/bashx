@@ -192,5 +192,3 @@ test_should_run_sampled_pairs_against_the_given_test() {
   assert "${out}" contains "| **Total** |  | 2 | 2 | 0 | 0 | 0 | 100.0% |"
   assert "${out}" contains "combination of"
 }
-
-test::main
