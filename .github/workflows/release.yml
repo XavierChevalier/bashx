@@ -45,21 +45,27 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
       # The release pull request only writes the version and the changelog
-      # of a main that just passed CI: merge it at once. GitHub may still be
-      # computing whether it can be merged right after release-please pushed
-      # it, hence the few tries.
+      # of a main that just passed CI: merge it at once. Found by its label,
+      # not by the step's `pr` output: release-please leaves that output
+      # empty when the pull request was already open and did not change.
+      # GitHub may still be computing whether it can be merged right after
+      # release-please pushed it, hence the few tries.
       - id: merge
         name: Merge the release pull request
-        if: steps.release.outputs.pr != ''
+        if: steps.release.outputs.release_created != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PR_JSON: ${{ steps.release.outputs.pr }}
           REPO: ${{ github.repository }}
         run: |
-          number="$(jq -r .number <<<"${PR_JSON}")"
-          [[ "${number}" =~ ^[0-9]+$ ]] || { echo "no pull request number in: ${PR_JSON}" >&2; exit 1; }
+          number="$(gh api "repos/${REPO}/pulls?state=open&base=main&per_page=100" \
+            --jq '[.[] | select(any(.labels[]; .name == "autorelease: pending"))][0].number // empty')"
+          if [[ -z "${number}" ]]; then
+            echo "No release pull request open."
+            exit 0
+          fi
           for attempt in 1 2 3 4 5; do
             if gh api -X PUT "repos/${REPO}/pulls/${number}/merge" -f merge_method=squash; then
+              echo "merged=true" >>"${GITHUB_OUTPUT}"
               exit 0
             fi
             echo "merge of #${number} refused (try ${attempt}/5), retrying" >&2
@@ -69,7 +75,7 @@ jobs:
       # A merge made with the workflow's token starts no workflow: this run
       # tags and publishes the release itself.
       - id: publish
-        if: steps.merge.outcome == 'success'
+        if: steps.merge.outputs.merged == 'true'
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}
