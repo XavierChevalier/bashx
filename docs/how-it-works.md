@@ -66,11 +66,21 @@ set -e
   with `BASHX_VERBOSE`.
 - Exit status 77 means skipped (`test::skip` exits with it).
 
-The cases run from `test::main`, not from the EXIT trap, although the trap
-would save a line: on bash 5.0, a `return` without argument in any function
-called under a trap returns the status from before the trap, which changes
-what the code under test does (`check || return` would return 0). The trap
-only fails a file whose `test_*` functions never ran.
+The cases run from `test::main`, not from the EXIT trap: on bash 5.0, a
+`return` without argument in any function called under a trap returns the
+status from before the trap, which changes what the code under test does
+(`check || return` would return 0). The trap only fails a file whose
+`test_*` functions never ran.
+
+A file does not need to call `test::main`. Bash reads a script as it runs it,
+so when the test file sources `bashx.sh`, the `test_*` functions below that
+line do not exist yet. The end of `bashx.sh` then sources the test file again,
+whole (its `source` of `bashx.sh` returns at once the second time), calls
+`test::main` and exits, before bash reads the rest of the file the first
+way. What is below the `source` line runs once; what is above it runs twice.
+This happens only when the script bash runs sources `bashx.sh` outside any
+function, and when the file has no line that is exactly `test::main`: such a
+file runs as before.
 
 ## The runner protocol
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # bashx: test API for bash. Source it from a test file, write one test_*
-# function per case, end the file with test::main.
+# function per case: they run when the file ends, no test::main needed.
 #
 #   source "${BASHX_LIB:-$(bashx lib)}/bashx.sh"
 #
@@ -8,13 +8,15 @@
 #     assert "$(add 2 3)" == 5
 #   }
 #
-#   test::main
-#
 # Every case runs in a subshell with errexit on and its own tmp dir: a failing
 # command or assertion fails the case, and nothing it changes (variables,
 # functions, PATH, cwd) reaches the next one. See docs/writing-tests.md.
 
 set -euo pipefail
+
+# Sourced again by the file it runs (see the end of this file): keep the state.
+[[ -z "${_TEST_LOADED:-}" ]] || return 0
+_TEST_LOADED=1
 
 BASHX_LIB="${BASHX_LIB:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 
@@ -44,12 +46,15 @@ readonly _TEST_SKIP_STATUS=77
 # ── Lifecycle ────────────────────────────────────────────────────────────────
 
 # Runs every test_* function of the file not run yet, in the order they are
-# defined (once per row for those with a table), then the summary. Make it the
-# last line of the file. Not run from the EXIT trap on purpose: on bash 5.0, a
-# `return` without argument anywhere under a trap returns the status from
-# before the trap, so `check || return` in the code under test would pass.
+# defined (once per row for those with a table), then the summary. Optional:
+# bashx.sh calls it once the file is read (see the end of this file). Does
+# nothing once the summary is printed. Not run from the EXIT trap on purpose:
+# on bash 5.0, a `return` without argument anywhere under a trap returns the
+# status from before the trap, so `check || return` in the code under test
+# would pass.
 # Usage: test::main
 test::main() {
+  ((_TEST_SUMMARY_DONE == 0)) || return 0
   local _line fn row
   local -a args
   while read -r _line fn; do
@@ -546,3 +551,25 @@ test::_on_exit() {
   exit "${status}"
 }
 trap test::_on_exit EXIT
+
+# Runs the cases without a test::main at the end of the file. Bash reads a
+# script as it runs it, so the functions after the `source` of bashx.sh do not
+# exist yet: source the whole file again here (its own `source` of bashx.sh
+# returns at the top), then run test::main and exit, before bash reads on.
+# Lines above the `source` of bashx.sh run twice; those after it, once. Only
+# for the script bash runs, sourcing bashx.sh outside any function, and when
+# the file has no test::main line of its own (it keeps running as it did).
+if [[ -z "${FUNCNAME[0]:-}" && ${#BASH_SOURCE[@]} -ge 2 ]] \
+  && [[ "${BASH_SOURCE[-1]}" == "$0" && -f "$0" ]] \
+  && ! grep -Eq '^[[:space:]]*test::main([[:space:];]|$)' "$0"; then
+  # shellcheck disable=SC1090 # the test file that sourced bashx.sh
+  source "$0"
+  # Without test_* functions left to run, the EXIT trap does what it did.
+  # Not `… || test::main`: bash turns errexit off on the left of `||`.
+  _TEST_PENDING=0
+  while read -r _ _TEST_FN; do
+    [[ -n "${_TEST_RAN[${_TEST_FN}]:-}" ]] || _TEST_PENDING=1
+  done < <(test::_discover)
+  if ((_TEST_PENDING == 1)); then test::main; fi
+  exit
+fi

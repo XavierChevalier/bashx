@@ -281,13 +281,51 @@ test::main'
   assert "$(wc -l <"${tmp}/log")" == 1
 }
 
-test_should_fail_a_file_whose_cases_never_ran() {
+test_should_run_the_cases_of_a_file_without_test_main() {
   local tmp
   tmp="$(test::tmp_dir)"
-  write_suite "${tmp}/nomain.test.sh" '
-test_one() { :; }
-test_two() { :; }'
-  run_suite "${tmp}/nomain.test.sh"
+  write_suite "${tmp}/auto.test.sh" '
+echo "read once" >>"'"${tmp}"'/log"
+test_should_come_first() { :; }
+test_a_later_one() { false; }
+test_with_rows() { [[ "$1" == x ]]; }
+test::cases test_with_rows <<'"'EOF'"'
+x
+EOF'
+  run_suite "${tmp}/auto.test.sh"
+  echo "${OUT}"
+  assert "${RC}" == 1
+  assert "${OUT}" matches "✓ should come first.*✗ a later one.*✓ with rows \[x\]"
+  assert "${OUT}" contains "Failed: 1 / Passed: 2 / Total: 3"
+  assert "$(wc -l <"${tmp}/log")" == 1  # the lines after the source of bashx.sh run once
+}
+
+# bash 5.0 under a trap: a bare `return` returns the status from before it.
+test_should_keep_the_status_of_a_bare_return_without_test_main() {
+  local tmp
+  tmp="$(test::tmp_dir)"
+  write_suite "${tmp}/return.test.sh" '
+check() { false || return; echo "went on"; }
+test_returns_the_failure() { capture check; assert "${STATUS}" == 1; assert "${STDOUT}" empty; }'
+  run_suite "${tmp}/return.test.sh"
+  echo "${OUT}"
+  assert "${RC}" == 0
+  assert "${OUT}" contains "All 1 tests passed"
+}
+
+test_should_print_the_summary_once_for_a_file_that_prints_it() {
+  local tmp
+  tmp="$(test::tmp_dir)"
+  write_suite "${tmp}/summary.test.sh" 'test::init; test::run ok true; test::summary'
+  run_suite "${tmp}/summary.test.sh"
+  assert "${RC}" == 0
+  assert "$(grep -c "All 1 tests passed" <<<"${OUT}")" == 1
+}
+
+# Outside the script bash runs (here `bash -c`), nothing runs them.
+test_should_fail_a_file_whose_cases_never_ran() {
+  RC=0
+  OUT="$(NO_COLOR=1 bash -c 'source "$1"; test_one() { :; }; test_two() { :; }' _ "${BASHX_SH}" 2>&1)" || RC=$?
   assert "${RC}" == 1
   assert "${OUT}" contains "2 test_* function(s) never ran: end the file with test::main"
 }
@@ -547,5 +585,3 @@ test::main'
   OUT="$(echo "a line" | NO_COLOR=1 bash "${tmp}/stdin.test.sh" 2>&1)"
   assert "${OUT}" contains "All 2 tests passed"
 }
-
-test::main

@@ -41,16 +41,14 @@ source "$(dirname "${BASH_SOURCE[0]}")/strings.sh"
 test_should_keep_a_short_text() {
   assert "$(strings::truncate "hello" 10)" == "hello"
 }
-
-test::main
 ```
 
 - Line 2 loads the test API. Line 3 loads the code under test.
 - A case is a function whose name starts with `test_`. Its name is its
   description: `should keep a short text`.
 - `assert <actual> <operator> <expected>` checks one thing.
-- `test::main`, the last line, runs every `test_*` function in order, prints
-  the result and makes the file fail if a case failed.
+- Once the file is read, every `test_*` function runs in order, the result is
+  printed and the file fails if a case failed. Nothing to call at the end.
 
 ## 3. Run it
 
@@ -68,7 +66,7 @@ file also runs alone: `bash strings.test.sh`.
 
 ## 4. A failing test
 
-Add a second case before `test::main`, with a wrong expectation on purpose:
+Add a second case at the end of the file, with a wrong expectation on purpose:
 
 ```bash
 test_should_cut_a_long_text() {
@@ -180,8 +178,6 @@ test_should_keep_a_text_of_exactly_the_maximum() {
 test_should_cut_a_long_text() {
   assert "$(strings::truncate "hello world" 6)" == "hello…"
 }
-
-test::main
 ```
 
 The same cases as a table, one row each:
@@ -195,8 +191,6 @@ hello          10  hello
 hello          5   hello
 "hello world"  6   hello…
 EOF
-
-test::main
 ```
 
 ## Where to go next

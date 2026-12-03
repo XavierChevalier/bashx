@@ -369,5 +369,3 @@ test::main'
 test_should_print_its_help() {
   assert "$("${BASHX}" test --help)" contains "Usage: bashx test [options] [<root>]"
 }
-
-test::main
