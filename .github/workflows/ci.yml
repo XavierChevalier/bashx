@@ -94,22 +94,6 @@ jobs:
             CI=1 .build/bashx test
           '
 
-  macos:
-    name: test (macos)
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
-      - run: brew install bash coreutils
-      - run: go build -o .build/bashx ./cmd/bashx
-      - name: Tests
-        run: |
-          export PATH="$(brew --prefix coreutils)/libexec/gnubin:$(brew --prefix)/bin:${PATH}"
-          bash --version | head -1
-          .build/bashx test
-
   mutation:
     name: mutation (example)
     runs-on: ubuntu-latest

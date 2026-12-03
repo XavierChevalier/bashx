@@ -30,7 +30,7 @@ brew install bash coreutils
 export PATH="$(brew --prefix coreutils)/libexec/gnubin:$(brew --prefix)/bin:${PATH}"
 ```
 
-CI runs the suite on Linux and on macOS with these packages.
+CI runs the suite on Linux only (GitHub's hosted macOS runners rarely start): macOS builds are released but not tested in CI.
 
 ## Install
 

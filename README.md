@@ -139,7 +139,7 @@ in the **[documentation index](docs/README.md)**:
 - the `bashx` binary for your platform (Linux, macOS; amd64, arm64)
 - `bashx mutate`, `bashx coverage`: git
 
-Tested on Linux and macOS (with a recent bash from Homebrew).
+Tested in CI on Linux (bash 5.0, 5.1, 5.2). macOS needs a recent bash from Homebrew.
 
 ## License
 
