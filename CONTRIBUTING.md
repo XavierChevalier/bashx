@@ -58,15 +58,17 @@ format.
 
 ## Releases
 
-Nothing to do by hand but merging:
+Nothing to do by hand: a pull request merged into `main` is released.
 
-1. Every push to `main` runs the `Release` workflow. It opens or updates a
-   pull request named `chore: release X.Y.Z`, which:
+1. Once CI passes on a push to `main`, the `Release` workflow opens or
+   updates a pull request named `chore: release X.Y.Z`, which:
    - adds the `X.Y.Z` section to `CHANGELOG.md`, from the commits since the
      last release;
    - sets the version in `version.txt`, `.release-please-manifest.json`
      and the version shown in the docs.
-2. Merging that pull request:
+2. The workflow merges that pull request at once (CI does not run on it:
+   `main` just passed, and it only writes the version and the changelog),
+   then, in the same run:
    - tags `vX.Y.Z`;
    - publishes the GitHub release, with the changelog section as its notes;
    - builds the binaries with GoReleaser (Linux and macOS, amd64 and
@@ -88,10 +90,14 @@ Set once, in [Settings › Actions › General](https://github.com/XavierChevali
 
 - **Workflow permissions**: *Read and write permissions*.
 - **Allow GitHub Actions to create and approve pull requests**: checked
-  (release-please opens the release pull request).
+  (release-please opens the release pull request, the workflow merges it).
 
 And in [Settings › General › Pull Requests](https://github.com/XavierChevalier/bashx/settings):
 *Allow squash merging* checked, with *Default to pull request title*.
+
+A `main` whose CI fails is not released: fix it, and the next green push
+releases everything since the last version. To release by hand, run the
+`Release` workflow from the Actions tab.
 
 Optional: the release pull request is opened with the workflow's own token,
 and GitHub does not start CI for it. To get CI on it too, create a
