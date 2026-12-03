@@ -19,7 +19,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install bashx
         env:
-          BASHX_VERSION: 0.4.0
+          BASHX_VERSION: 0.5.0
         run: |
           curl -fsSL "https://github.com/XavierChevalier/bashx/releases/download/v${BASHX_VERSION}/bashx_${BASHX_VERSION}_linux_amd64.tar.gz" |
             sudo tar -xz -C /usr/local/bin bashx
@@ -39,7 +39,7 @@ Or with Go, which GitHub's runners have:
 
 <!-- x-release-please-start-version -->
 ```yaml
-      - run: go install github.com/XavierChevalier/bashx/cmd/bashx@v0.4.0
+      - run: go install github.com/XavierChevalier/bashx/cmd/bashx@v0.5.0
       - run: bashx test
 ```
 <!-- x-release-please-end -->
@@ -67,7 +67,7 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
-      - run: go install github.com/XavierChevalier/bashx/cmd/bashx@v0.4.0  # or download it
+      - run: go install github.com/XavierChevalier/bashx/cmd/bashx@v0.5.0  # or download it
       - run: bashx test --shard=${{ matrix.shard }}/3 --coverage=coverage
       - uses: actions/upload-artifact@v4
         with:
@@ -79,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: go install github.com/XavierChevalier/bashx/cmd/bashx@v0.4.0
+      - run: go install github.com/XavierChevalier/bashx/cmd/bashx@v0.5.0
       - uses: actions/download-artifact@v4
       - run: bashx coverage report coverage-*/covered.tsv
 ```

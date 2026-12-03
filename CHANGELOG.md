@@ -4,6 +4,13 @@ Every release is listed here, newest first. From 0.1.0 on, this file is
 written by the release workflow from the commit messages: see
 [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
+## [0.5.0](https://github.com/XavierChevalier/bashx/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* run the test_* cases without test::main at the end of the file ([#16](https://github.com/XavierChevalier/bashx/issues/16)) ([1086e7e](https://github.com/XavierChevalier/bashx/commit/1086e7efcfaac11951d6614e767b03f86e707873))
+
 ## [0.4.0](https://github.com/XavierChevalier/bashx/compare/v0.3.0...v0.4.0) (2026-12-01)
 
 
