@@ -4,6 +4,13 @@ Every release is listed here, newest first. From 0.1.0 on, this file is
 written by the release workflow from the commit messages: see
 [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
+## [0.5.1](https://github.com/XavierChevalier/bashx/compare/v0.5.0...v0.5.1) (2026-12-03)
+
+
+### Bug Fixes
+
+* **ci:** merge a release pull request that release-please left unchanged ([02664f5](https://github.com/XavierChevalier/bashx/commit/02664f58bd61e65341d777d67e374743c13328d9))
+
 ## [0.5.0](https://github.com/XavierChevalier/bashx/compare/v0.4.0...v0.5.0) (2026-12-03)
 
 
