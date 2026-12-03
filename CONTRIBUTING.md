@@ -23,7 +23,6 @@ CI runs the same checks, and more:
 | `go` | `gofmt`, `go vet`, the Go unit tests |
 | `test (ubuntu, coverage)` | the whole suite, with the bash and Go coverage in the job summary |
 | `test (bash 5.0/5.1/5.2)` | the suite on each supported bash, on the official `bash` images |
-| `test (macos)` | the suite on macOS with Homebrew bash and coreutils |
 | `mutation (example)` | `bashx mutate` on the example, report in the job summary |
 | `PR title` | the title follows Conventional Commits (below) |
 
