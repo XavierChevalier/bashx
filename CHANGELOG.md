@@ -4,6 +4,17 @@ Every release is listed here, newest first. From 0.1.0 on, this file is
 written by the release workflow from the commit messages: see
 [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
+## [0.6.0](https://github.com/XavierChevalier/bashx/compare/v0.5.1...v0.6.0) (2026-12-05)
+
+
+### ⚠ BREAKING CHANGES
+
+* a bare "# no-mutate" (no reason) now leaves out nothing and stops the run: write "# no-mutate: <why>", or better "# bashx-disable-line <operator> -- <why>".
+
+### Features
+
+* .bashx.yaml turns mutation operators off on some scripts ([#23](https://github.com/XavierChevalier/bashx/issues/23)) ([ce08bb5](https://github.com/XavierChevalier/bashx/commit/ce08bb5f1ac2c8fa05c53d5cf8184b61e168766b))
+
 ## [0.5.1](https://github.com/XavierChevalier/bashx/compare/v0.5.0...v0.5.1) (2026-12-03)
 
 
