@@ -116,7 +116,9 @@ killed. If the run is slow because of them, lower the deadline with `-T`.
 
 **A survivor I cannot kill**
 It may be an equivalent mutant: the change cannot be observed. Mark the line
-`# no-mutate: <reason>`. Check first whether the code can be simpler: see
+turn that operator off for the script in
+[`.bashx.yaml`](mutation-testing.md#bashxyaml), with the reason in a comment.
+Check first whether the code can be simpler: see
 [reading survivors](mutation-testing.md#reading-survivors).
 
 **It takes too long**

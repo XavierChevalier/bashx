@@ -114,6 +114,30 @@ test_should_count_mutants_and_pairs_in_a_dry_run() {
 | \`lib2.sh\` | 3 | 2 | 1 |"
 }
 
+# .bashx.yaml at the root turns operators off on some scripts, and leaves
+# some scripts out; a wrong key stops the run before any mutant.
+test_should_follow_the_bashx_yaml_of_the_repository() {
+  local dir out rc=0
+  dir="$(test::tmp_dir)/repo"
+  make_cli_repo "${dir}"
+  cat >"${dir}/.bashx.yaml" <<'EOF'
+mutation:
+  exclude: [lib2.sh]   # covered elsewhere
+  operators:
+    stmt-del:
+      exclude:
+        - lib.sh       # its commands are logs
+EOF
+  out="$(cd "${dir}" && "${BASHX}" mutate -n -o rel,stmt-del lib.sh lib2.sh)"
+  assert "${out}" == "| Script | Lines | Mutants (order 1) | Pairs (order 2) |
+| --- | ---: | ---: | ---: |
+| \`lib.sh\` | 6 | 3 | 3 |"
+  echo 'mutation: {exclude: [x]}' >"${dir}/.bashx.yaml"
+  out="$(cd "${dir}" && "${BASHX}" mutate -n lib.sh 2>&1)" || rc=$?
+  assert "${rc}" == "2"
+  assert "${out}" contains "error: .bashx.yaml:"
+}
+
 test_should_refuse_bad_options_with_usage() {
   local dir row args want rc out
   dir="$(test::tmp_dir)/repo"
