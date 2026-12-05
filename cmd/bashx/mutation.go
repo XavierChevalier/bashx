@@ -46,7 +46,9 @@ report.
   -L            list the operators
   -h            this help
 
-Lines with a "# no-mutate[: why]" comment are left alone.
+Operators are turned off on some scripts in .bashx.yaml, at the root of the
+repository (mutation.exclude, mutation.operators.<name>.exclude): see
+docs/mutation-testing.md. Lines with a "# no-mutate" comment are left alone.
 `
 
 // operator: a name, an ERE that locates it (with its context), the literal it
@@ -827,17 +829,25 @@ func mutationMain(lib string, args []string) int {
 		fmt.Fprintf(os.Stderr, "error: no operator matches -o %s\n", o.ops)
 		return 2
 	}
+	cfg, err := loadConfig(root)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		return 2
+	}
 
 	if o.dry == 1 {
 		fmt.Print("| Script | Lines | Mutants (order 1) | Pairs (order 2) |\n| --- | ---: | ---: | ---: |\n")
 		for _, s := range o.scripts {
 			rel := relToRoot(root, s)
+			if cfg.skips(rel) {
+				continue
+			}
 			data, err := os.ReadFile(filepath.Join(root, rel))
 			if err != nil {
 				fmt.Fprintln(os.Stderr, err)
 				return 1
 			}
-			first := generate(string(data), ops)
+			first := generate(string(data), cfg.operatorsFor(rel, ops))
 			fmt.Printf("| `%s` | %d | %d | %d |\n", rel, strings.Count(string(data), "\n"), len(first), len(pairs(first)))
 		}
 		return 0
@@ -901,6 +911,11 @@ func mutationMain(lib string, args []string) int {
 	var summaries []summaryRow
 	for _, s := range o.scripts {
 		rel := relToRoot(root, s)
+		fileOps := cfg.operatorsFor(rel, ops)
+		if cfg.skips(rel) || len(fileOps) == 0 {
+			fmt.Fprintf(os.Stderr, "mutation: %s left out by %s\n", rel, configFile)
+			continue
+		}
 		var tests []string
 		if len(o.tests) > 0 {
 			for _, t := range o.tests {
@@ -914,7 +929,7 @@ func mutationMain(lib string, args []string) int {
 			fmt.Fprintf(os.Stderr, "error: no test for %s: pass -t <test>\n", rel)
 			return 2
 		}
-		run, err := runScript(lib, sandboxes, rel, ops, o, tests)
+		run, err := runScript(lib, sandboxes, rel, fileOps, o, tests)
 		if err != nil {
 			stdout.Flush()
 			fmt.Fprintln(os.Stderr, err)

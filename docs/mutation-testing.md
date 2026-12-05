@@ -102,12 +102,43 @@ A survivor is one of two things:
    case that kills it: an assertion on the message, the boundary value, the
    branch never taken.
 2. **An equivalent mutant.** The change cannot be observed. For example
-   `[[ ${n} -lt 0 ]] && n=0` → `-le`: for 0 it also sets 0. Mark the line so
-   it is no longer mutated, with the reason:
+   `[[ ${n} -lt 0 ]] && n=0` → `-le`: for 0 it also sets 0. Turn that
+   operator off for that script in `.bashx.yaml`, with the reason
+   ([below](#bashxyaml)).
 
-   ```bash
-   [[ ${n} -lt 0 ]] && n=0 # no-mutate: -le also yields 0 for 0
-   ```
+## .bashx.yaml
+
+Operators that make no sense on some scripts are turned off in
+`.bashx.yaml`, at the root of the git repository, as rules are in bashq's
+`.bashq.yaml`. The source stays free of exemption comments:
+
+```yaml
+mutation:
+  # Scripts never mutated.
+  exclude:
+    - vendor
+  operators:
+    # A name (rel-lt), a group (rel), or all.
+    rel-lt:
+      exclude:
+        - lib/clock.sh   # -le also yields 0 for 0: say why in a comment
+    stmt-del:
+      exclude: [lib/log.sh]
+    bool:
+      enabled: false     # off everywhere
+```
+
+- Paths are globs, as in bashq: a name without `/` matches at any depth,
+  `*` and `?` stay in one directory, `**` crosses them, and a directory
+  matches everything under it.
+- A script left out, or with no operator left, is skipped with a line on
+  stderr; `-n` counts what is left.
+- An unknown key or operator stops the run (exit 2) before any mutant, with
+  the line: a typo must not silently test everything, or nothing.
+- The file is YAML, the subset above: keys, lists of paths (`- item` or
+  `[a, b]`), quoted or plain strings, comments.
+- `# no-mutate` at the end of a line still leaves that line out, for older
+  code; prefer `.bashx.yaml`.
 
 Before marking a line, check whether the code can be simpler: a branch whose
 mutation nothing can observe is often a branch that is not needed.
