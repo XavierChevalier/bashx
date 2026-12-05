@@ -46,9 +46,14 @@ report.
   -L            list the operators
   -h            this help
 
-Operators are turned off on some scripts in .bashx.yaml, at the root of the
-repository (mutation.exclude, mutation.operators.<name>.exclude): see
-docs/mutation-testing.md. Lines with a "# no-mutate" comment are left alone.
+A line is left out with a comment that names the operators and says why:
+  cmd # bashx-disable-line rel-lt -- <why>     (this line)
+  # bashx-disable-next-line stmt-del -- <why>  (the next line)
+Operators as with -o (name, group, or mutation for all); the reason is
+required. The old "# no-mutate: <why>" still leaves out the whole line.
+Whole scripts are configured in .bashx.yaml, at the root of the repository
+(mutation.exclude, mutation.operators.<name>.exclude): see
+docs/mutation-testing.md.
 `
 
 // operator: a name, an ERE that locates it (with its context), the literal it
@@ -147,7 +152,6 @@ type mutant struct {
 
 var (
 	commentOnlyRe = regexp.MustCompilePOSIX(`^[ \t]*(#|$)`)
-	noMutateRe    = regexp.MustCompilePOSIX(`[ \t]#[ \t]*no-mutate([ \t:]|$)`)
 	commentRe     = regexp.MustCompilePOSIX(`[ \t]#`)
 	heredocPosix  = regexp.MustCompilePOSIX(`<<-?[ \t]*["']?[A-Za-z_][A-Za-z0-9_]*`)
 	keywordRe     = regexp.MustCompilePOSIX(`^(if|then|else|elif|fi|for|while|until|do|done|case|esac|function|select|set|shopt)([ \t;]|$)`)
@@ -164,10 +168,24 @@ func fileLines(data string) []string {
 	return strings.Split(strings.TrimSuffix(data, "\n"), "\n")
 }
 
-// generate lists the first-order mutants of a script. Skips blank and
-// comment lines, heredoc bodies, "# no-mutate" lines, and trailing comments.
-// Every match of an operator on a line is its own mutant.
+// generate lists the first-order mutants of a script, but those a
+// bashx-disable comment (or "# no-mutate") leaves out.
 func generate(content string, ops []operator) []mutant {
+	byLine := exemptionsByLine(content)
+	all := generateAll(content, ops)
+	out := all[:0]
+	for _, m := range all {
+		if !exempted(byLine, m.changes[0].line, m.op) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// generateAll lists every first-order mutant of a script. Skips blank and
+// comment lines, heredoc bodies, and trailing comments. Every match of an
+// operator on a line is its own mutant.
+func generateAll(content string, ops []operator) []mutant {
 	var out []mutant
 	heredoc := ""
 	for i, line := range fileLines(content) {
@@ -183,7 +201,7 @@ func generate(content string, ops []operator) []mutant {
 				heredoc = heredocHead.ReplaceAllString(m, "")
 			}
 		}
-		if commentOnlyRe.MatchString(line) || noMutateRe.MatchString(line) {
+		if commentOnlyRe.MatchString(line) {
 			continue
 		}
 		code, comment := line, ""
@@ -834,6 +852,9 @@ func mutationMain(lib string, args []string) int {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 2
 	}
+	if !checkExemptions(root, o.scripts) {
+		return 2
+	}
 
 	if o.dry == 1 {
 		fmt.Print("| Script | Lines | Mutants (order 1) | Pairs (order 2) |\n| --- | ---: | ---: | ---: |\n")
@@ -947,6 +968,25 @@ func mutationMain(lib string, args []string) int {
 	}
 	reportSummary(stdout, summaries)
 	return failed
+}
+
+// checkExemptions prints what is wrong with the exemption comments of the
+// scripts, and reports whether nothing is: a run with a wrong comment would
+// test what the comment meant to leave out, or the other way round.
+func checkExemptions(root string, scripts []string) bool {
+	ok := true
+	for _, s := range scripts {
+		rel := relToRoot(root, s)
+		data, err := os.ReadFile(filepath.Join(root, rel))
+		if err != nil {
+			continue // reported where the script is read
+		}
+		for _, p := range exemptionProblems(string(data)) {
+			fmt.Fprintf(os.Stderr, "error: %s: %s\n", rel, p)
+			ok = false
+		}
+	}
+	return ok
 }
 
 // runScript runs every mutant of one script over the sandboxes.
