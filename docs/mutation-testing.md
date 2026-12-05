@@ -102,32 +102,12 @@ A survivor is one of two things:
    case that kills it: an assertion on the message, the boundary value, the
    branch never taken.
 2. **An equivalent mutant.** The change cannot be observed. For example
-   `[[ ${n} -lt 0 ]] && n=0` → `-le`: for 0 it also sets 0. Leave that
-   operator out on that line, with the reason:
+   `[[ ${n} -lt 0 ]] && n=0` → `-le`: for 0 it also sets 0. Mark the line so
+   it is no longer mutated, with the reason:
 
    ```bash
-   [[ ${n} -lt 0 ]] && n=0 # bashx-disable-line rel-lt -- -le also yields 0 for 0
+   [[ ${n} -lt 0 ]] && n=0 # no-mutate: -le also yields 0 for 0
    ```
-
-### Leaving a line out
-
-As `eslint-disable` and `bashq-disable` comments do, an exemption names what
-it leaves out and says why:
-
-| Comment | Leaves out |
-| --- | --- |
-| `cmd # bashx-disable-line <operators> -- <reason>` | those operators on its own line |
-| `# bashx-disable-next-line <operators> -- <reason>` | those operators on the next line |
-
-- **Operators** are named as with `-o`: a name (`rel-lt`), a group (`rel`),
-  or `mutation` for all of them, separated by commas or spaces. Name the one
-  that survives: the other operators of the line still run.
-- **The reason** after ` -- ` is required.
-- `bashx mutate` refuses to run (exit 2) on a comment with no reason, no
-  operator or an unknown one, and on a comment that leaves out no mutant
-  (the code changed: remove it). `-n` checks them too.
-- The old `# no-mutate: <reason>` still leaves out every operator of its
-  line; without a reason it leaves out nothing and stops the run.
 
 Before marking a line, check whether the code can be simpler: a branch whose
 mutation nothing can observe is often a branch that is not needed.
