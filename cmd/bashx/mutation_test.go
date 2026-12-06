@@ -40,9 +40,8 @@ cat <<TXT
 true
 TXT
 x=true # no-mutate: equivalent
-z=true # no-mutate
 y=true # keep this comment: true
-`, "bool"), "bool-true:8:y=false # keep this comment: true")
+`, "bool"), "bool-true:7:y=false # keep this comment: true")
 }
 
 func TestEndsAHeredocOnlyAtItsTerminator(t *testing.T) {

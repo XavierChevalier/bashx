@@ -102,15 +102,44 @@ A survivor is one of two things:
    case that kills it: an assertion on the message, the boundary value, the
    branch never taken.
 2. **An equivalent mutant.** The change cannot be observed. For example
-   `[[ ${n} -lt 0 ]] && n=0` → `-le`: for 0 it also sets 0. Turn that
-   operator off for that script in `.bashx.yaml`, with the reason
-   ([below](#bashxyaml)).
+   `[[ ${n} -lt 0 ]] && n=0` → `-le`: for 0 it also sets 0. Leave that
+   operator out on that line, with the reason:
 
-## .bashx.yaml
+   ```bash
+   [[ ${n} -lt 0 ]] && n=0 # bashx-disable-line rel-lt -- -le also yields 0 for 0
+   ```
 
-Operators that make no sense on some scripts are turned off in
+### Leaving a line out
+
+As `eslint-disable` and `bashq-disable` comments do, an exemption names what
+it leaves out and says why:
+
+| Comment | Leaves out |
+| --- | --- |
+| `cmd # bashx-disable-line <operators> -- <reason>` | those operators on its own line |
+| `# bashx-disable-next-line <operators> -- <reason>` | those operators on the next line |
+
+- **Operators** are named as with `-o`: a name (`rel-lt`), a group (`rel`),
+  or `mutation` for all of them, separated by commas or spaces. Name the one
+  that survives: the other operators of the line still run.
+- **The reason** after ` -- ` is required.
+- `bashx mutate` refuses to run (exit 2) on a comment with no reason, no
+  operator or an unknown one, and on a comment that leaves out no mutant
+  (the code changed: remove it). `-n` checks them too.
+- The old `# no-mutate: <reason>` still leaves out every operator of its
+  line; without a reason it leaves out nothing and stops the run.
+
+Before marking a line, check whether the code can be simpler: a branch whose
+mutation nothing can observe is often a branch that is not needed.
+
+`stmt-del` survivors on log lines are common: decide line by line whether the
+message is part of the contract (then assert on it).
+
+### .bashx.yaml
+
+An operator that makes no sense on a whole script is turned off in
 `.bashx.yaml`, at the root of the git repository, as rules are in bashq's
-`.bashq.yaml`. The source stays free of exemption comments:
+`.bashq.yaml`:
 
 ```yaml
 mutation:
@@ -121,7 +150,7 @@ mutation:
     # A name (rel-lt), a group (rel), or all.
     rel-lt:
       exclude:
-        - lib/clock.sh   # -le also yields 0 for 0: say why in a comment
+        - lib/clock.sh   # say why in a comment
     stmt-del:
       exclude: [lib/log.sh]
     bool:
@@ -137,14 +166,8 @@ mutation:
   the line: a typo must not silently test everything, or nothing.
 - The file is YAML, the subset above: keys, lists of paths (`- item` or
   `[a, b]`), quoted or plain strings, comments.
-- `# no-mutate` at the end of a line still leaves that line out, for older
-  code; prefer `.bashx.yaml`.
-
-Before marking a line, check whether the code can be simpler: a branch whose
-mutation nothing can observe is often a branch that is not needed.
-
-`stmt-del` survivors on log lines are common: decide line by line whether the
-message is part of the contract (then assert on it).
+- For one line, prefer the comment above: a whole script loses every mutant
+  of that operator, not only the equivalent one.
 
 ## Pairs (`-k 2`)
 
