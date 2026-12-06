@@ -4,6 +4,17 @@ Every release is listed here, newest first. From 0.1.0 on, this file is
 written by the release workflow from the commit messages: see
 [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
+## [0.7.0](https://github.com/XavierChevalier/bashx/compare/v0.6.0...v0.7.0) (2026-12-06)
+
+
+### ⚠ BREAKING CHANGES
+
+* a bare "# no-mutate" (no reason) now leaves out nothing and stops the run: write "# no-mutate: <why>", or better "# bashx-disable-line <operator> -- <why>".
+
+### Features
+
+* bashx-disable-line comments leave an operator out on one line, with a reason ([#25](https://github.com/XavierChevalier/bashx/issues/25)) ([15511f9](https://github.com/XavierChevalier/bashx/commit/15511f92ec87520662d4a39f320e384e373e39de))
+
 ## [0.6.0](https://github.com/XavierChevalier/bashx/compare/v0.5.1...v0.6.0) (2026-12-05)
 
 

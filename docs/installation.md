@@ -44,7 +44,7 @@ an archive for Linux and macOS (amd64, arm64), with a `checksums.txt`.
 
 <!-- x-release-please-start-version -->
 ```bash
-version=0.6.0
+version=0.7.0
 os="$(uname -s | tr '[:upper:]' '[:lower:]')"                      # linux, darwin
 arch="$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')"      # amd64, arm64
 base="https://github.com/XavierChevalier/bashx/releases/download/v${version}"
@@ -65,7 +65,7 @@ With [Go](https://go.dev/dl/) ≥ 1.22:
 
 <!-- x-release-please-start-version -->
 ```bash
-go install github.com/XavierChevalier/bashx/cmd/bashx@v0.6.0
+go install github.com/XavierChevalier/bashx/cmd/bashx@v0.7.0
 ```
 <!-- x-release-please-end -->
 
@@ -81,9 +81,9 @@ the tests.
 <!-- x-release-please-start-version -->
 ```console
 $ bashx version
-bashx 0.6.0
+bashx 0.7.0
 $ bashx lib
-/home/me/.cache/bashx/lib-0.6.0
+/home/me/.cache/bashx/lib-0.7.0
 ```
 <!-- x-release-please-end -->
 
