@@ -14,6 +14,7 @@ bashx mutate lib/backup.sh                       # one script, its own tests
 bashx mutate lib/*.sh                            # several, with a summary table
 bashx mutate -n lib/*.sh                         # count the mutants, run nothing
 bashx mutate -o rel,logic -s 90 lib/backup.sh    # some operators, fail under 90 %
+bashx mutate --since=origin/main                 # the lines this branch changed
 bashx mutate -k 2 -m 300 lib/backup.sh           # pairs of mutations, 300 sampled
 bashx mutate -L                                  # the operators
 ```
@@ -47,6 +48,13 @@ and a summary when there are several scripts.
 By default the script's own tests: `<dir>/<name>.test.sh` and
 `<dir>/<name>.*.test.sh`. Give others with `-t` (repeatable). They must pass
 on the unmodified script first.
+
+## Only what changed
+
+`--since=<ref>` keeps the mutants of the lines added or changed since the
+branch left `<ref>`, changes not committed yet and new files included. Without
+a script it takes the changed ones that have tests, and names the others on
+stderr. The survivors are then about your change, not about old code.
 
 ## How it runs
 
