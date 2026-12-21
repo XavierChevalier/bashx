@@ -44,6 +44,26 @@ test::summary'
   assert "${OUT}" contains "All 2 tests passed"
 }
 
+# The variables of bashx's own functions must not hide the file's: bash gives
+# a function the locals of its callers.
+test_should_let_a_case_use_any_variable_of_the_file() {
+  local tmp
+  tmp="$(test::tmp_dir)"
+  write_suite "${tmp}/names.test.sh" '
+name=n status=s start=t fn=f row=r args=(a) ms=m dir=d description=e log=l case_tmp=c
+all() { echo "${name}${status}${start}${fn}${row}${args[*]}${ms}${dir}${description}${log}${case_tmp}"; }
+test_reads() { assert "$(all)" == nstframdelc; }
+test_reads_captured() { capture all; assert "${STDOUT}" == nstframdelc; }
+test_writes() { name=x status=x dir=x log=x; assert "$(all)" == xxtframxexc; }
+test_writes_captured() { set_dir() { dir=x; all; }; capture set_dir; assert "${STDOUT}" == nstframxelc; }
+test_in_a_table() { assert "$(all)$1" == nstframdelc1; }
+test::cases test_in_a_table <<<1'
+  run_suite "${tmp}/names.test.sh"
+  echo "${OUT}"
+  assert "${RC}" == 0
+  assert "${OUT}" contains "All 5 tests passed"
+}
+
 # errexit is on inside a case: the first failing command or assertion ends it.
 test_should_fail_a_case_at_its_first_failure() {
   local tmp

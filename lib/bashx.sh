@@ -27,6 +27,8 @@ _TEST_SKIPPED=0
 _TEST_START_US=""
 _TEST_TMP=""
 _TEST_SUITE_TMP=""
+_TEST_WORK=""          # the file's own dir: suite/ (test::suite_tmp_dir), one dir per case, their logs
+_TEST_OUT=""           # what test::_describe and test::_escape return: a $( ) is a fork
 _TEST_SUMMARY_DONE=0
 _TEST_INITED=0
 _TEST_FAIL_FLAG=""     # inside a case: the file an assertion creates when it fails
@@ -55,20 +57,22 @@ readonly _TEST_SKIP_STATUS=77
 # Usage: test::main
 test::main() {
   ((_TEST_SUMMARY_DONE == 0)) || return 0
-  local _line fn row
-  local -a args
-  while read -r _line fn; do
-    [[ -z "${_TEST_RAN[${fn}]:-}" ]] || continue
-    if [[ -z "${_TEST_TABLES[${fn}]+set}" ]]; then
-      test::run "$(test::_describe "${fn}")" "${fn}"
+  local _test_line _test_fn _test_row
+  local -a _test_args
+  while read -r _test_line _test_fn; do
+    [[ -z "${_TEST_RAN[${_test_fn}]:-}" ]] || continue
+    test::_describe "${_test_fn}"
+    local _test_description="${_TEST_OUT}"
+    if [[ -z "${_TEST_TABLES[${_test_fn}]+set}" ]]; then
+      test::run "${_test_description}" "${_test_fn}"
       continue
     fi
-    while IFS= read -r row; do
-      row="${row#"${row%%[![:space:]]*}"}"
-      [[ -n "${row}" && "${row}" != \#* ]] || continue
-      eval "args=(${row})"
-      test::run "$(test::_describe "${fn}") [${args[*]}]" "${fn}" "${args[@]}"
-    done <<<"${_TEST_TABLES[${fn}]}"
+    while IFS= read -r _test_row; do
+      _test_row="${_test_row#"${_test_row%%[![:space:]]*}"}"
+      [[ -n "${_test_row}" && "${_test_row}" != \#* ]] || continue
+      eval "_test_args=(${_test_row})"
+      test::run "${_test_description} [${_test_args[*]}]" "${_test_fn}" "${_test_args[@]}"
+    done <<<"${_TEST_TABLES[${_test_fn}]}"
   done < <(test::_discover | sort -n)
   test::summary
 }
@@ -86,8 +90,10 @@ test::cases() {
 test::init() {
   _TEST_INITED=1
   _TEST_COUNT=0 _TEST_PASSED=0 _TEST_FAILED=0 _TEST_SKIPPED=0
-  _TEST_START_US="$(test::_now_us)"
-  _TEST_SUITE_TMP="$(mktemp -d "${TMPDIR:-/tmp}/bashx-suite.XXXXXX")"
+  _TEST_START_US="${EPOCHREALTIME//[!0-9]/}"
+  _TEST_WORK="$(mktemp -d "${TMPDIR:-/tmp}/bashx-suite.XXXXXX")"
+  _TEST_SUITE_TMP="${_TEST_WORK}/suite"
+  mkdir "${_TEST_SUITE_TMP}"
   echo "🧪 $(test::_file_name)"
   ! declare -F before_all >/dev/null || before_all
 }
@@ -96,55 +102,55 @@ test::init() {
 # closed, a private tmp dir and bin dir (see test::tmp_dir, mock), between
 # before_each and after_each. Its output is shown only when it fails or is
 # skipped, or always with BASHX_VERBOSE. With BASHX_FILTER, runs only the
-# cases whose description contains it.
+# cases whose description contains it. The case sees the locals of test::run
+# and test::main: they are all named _test_*, to hide no variable of the file.
 # Usage: test::run "<description>" <function> [args...]
 test::run() {
-  local -r name="$1"
+  local _test_name="$1"
   shift
   ((_TEST_INITED == 1)) || test::init
   _TEST_RAN["$1"]=1
-  [[ -z "${BASHX_FILTER:-}" || "${name}" == *"${BASHX_FILTER}"* ]] || return 0
+  [[ -z "${BASHX_FILTER:-}" || "${_test_name}" == *"${BASHX_FILTER}"* ]] || return 0
   _TEST_COUNT=$((_TEST_COUNT + 1))
-  local start status=0 case_tmp
-  start="$(test::_now_us)"
-  case_tmp="$(mktemp -d "${TMPDIR:-/tmp}/bashx-case.XXXXXX")"
-  mkdir -p "${case_tmp}/.bin"
+  # Every fork costs a millisecond or more, on every case: no $( ) here, and
+  # the case's dir is made by what needs it (test::_case_dir).
+  local _test_start="${EPOCHREALTIME//[!0-9]/}" _test_dir="${_TEST_WORK}/${_TEST_COUNT}" _test_status=0
 
-  # Not `( … ) || status=1`: bash turns errexit off for the whole left side
+  # Not `( … ) || _test_status=1`: bash turns errexit off for the whole left side
   # of `||`, so a failed command mid-case would be ignored.
   set +e
   (
     set -e
-    _TEST_TMP="${case_tmp}"
-    _TEST_FAIL_FLAG="${case_tmp}/.failed"
-    PATH="${case_tmp}/.bin:${PATH}"
+    _TEST_TMP="${_test_dir}"
+    _TEST_FAIL_FLAG="${_test_dir}.failed"
+    PATH="${_test_dir}/.bin:${PATH}"
     if declare -F after_each >/dev/null; then trap after_each EXIT; fi
     ! declare -F before_each >/dev/null || before_each
     "$@"
-  ) >"${case_tmp}/.log" 2>&1 </dev/null
-  status=$?
+  ) >"${_test_dir}.log" 2>&1 </dev/null
+  _test_status=$?
   set -e
   # An assertion that failed under `if`, `||` or in a $( ) left its flag.
-  [[ ! -e "${case_tmp}/.failed" ]] || ((status == _TEST_SKIP_STATUS)) || status=1
+  [[ ! -e "${_test_dir}.failed" ]] || ((_test_status == _TEST_SKIP_STATUS)) || _test_status=1
 
-  local ms=$((($(test::_now_us) - start) / 1000))
+  local ms=$(((${EPOCHREALTIME//[!0-9]/} - _test_start) / 1000))
   local duration="${ms}ms" show_log=1
   ((ms < 300)) || duration="${_TEST_YELLOW}${ms}ms${_TEST_RESET}"
   ((ms < 1200)) || duration="${_TEST_RED}${ms}ms${_TEST_RESET}"
-  if ((status == 0)); then
+  if ((_test_status == 0)); then
     _TEST_PASSED=$((_TEST_PASSED + 1))
-    echo "│  ${_TEST_GREEN}✓${_TEST_RESET} ${name} (${duration})"
+    echo "│  ${_TEST_GREEN}✓${_TEST_RESET} ${_test_name} (${duration})"
     [[ -n "${BASHX_VERBOSE:-}" ]] || show_log=0
-  elif ((status == _TEST_SKIP_STATUS)); then
+  elif ((_test_status == _TEST_SKIP_STATUS)); then
     _TEST_SKIPPED=$((_TEST_SKIPPED + 1))
-    echo "│  ${_TEST_DIM}○ ${name} (skipped)${_TEST_RESET}"
+    echo "│  ${_TEST_DIM}○ ${_test_name} (skipped)${_TEST_RESET}"
   else
     _TEST_FAILED=$((_TEST_FAILED + 1))
-    echo "│  ${_TEST_RED}✗${_TEST_RESET} ${name} (${duration})"
+    echo "│  ${_TEST_RED}✗${_TEST_RESET} ${_test_name} (${duration})"
   fi
-  ((show_log == 0)) || sed 's/^/│    /' "${case_tmp}/.log"
-  [[ -z "${BASHX_CASES_FILE:-}" ]] || test::_record_case "${name}" "${status}" "${ms}" "$((show_log == 1))" "${case_tmp}/.log"
-  rm -rf -- "${case_tmp:?}"
+  ((show_log == 0)) || sed 's/^/│    /' "${_test_dir}.log"
+  [[ -z "${BASHX_CASES_FILE:-}" ]] || test::_record_case "${_test_name}" "${_test_status}" "${ms}" "$((show_log == 1))" "${_test_dir}.log"
+  [[ ! -e "${_test_dir}" ]] || rm -rf -- "${_test_dir:?}"
   return 0
 }
 
@@ -158,7 +164,8 @@ test::skip() {
 # Prints the file's tally; returns 1 when a case failed. test::main calls it.
 # Usage: test::summary
 test::summary() {
-  local ms=$((($(test::_now_us) - ${_TEST_START_US:-$(test::_now_us)}) / 1000))
+  local -r now="${EPOCHREALTIME//[!0-9]/}"
+  local -r ms=$(((now - ${_TEST_START_US:-${now}}) / 1000))
   _TEST_SUMMARY_DONE=1
   test::_write_result_file "${ms}"
   local skipped=""
@@ -276,12 +283,15 @@ test::_location() {
 # Usage: capture <command> [args...]
 # shellcheck disable=SC2034 # read by the test file
 capture() {
-  local -r dir="$(mktemp -d "${_TEST_TMP:-${TMPDIR:-/tmp}}/capture.XXXXXX")"
+  # Seen by the command, like the locals of test::run: hence its name.
+  local _test_out="${_TEST_TMP}.capture.${BASHPID}"
+  [[ -n "${_TEST_TMP}" ]] || _test_out="$(mktemp "${TMPDIR:-/tmp}/bashx-capture.XXXXXX")"
   STATUS=0
-  ("$@") >"${dir}/out" 2>"${dir}/err" </dev/null || STATUS=$?
-  STDOUT="$(<"${dir}/out")"
-  STDERR="$(<"${dir}/err")"
-  rm -rf -- "${dir:?}"
+  ("$@") >"${_test_out}" 2>"${_test_out}.err" </dev/null || STATUS=$?
+  STDOUT="$(<"${_test_out}")"
+  STDERR="$(<"${_test_out}.err")"
+  # In a case, the next capture writes over them and the file removes them.
+  [[ -n "${_TEST_TMP}" ]] || rm -f -- "${_test_out}" "${_test_out}.err"
 }
 test::capture() { capture "$@"; }
 
@@ -309,7 +319,7 @@ mock() {
   done
   [[ -t 0 ]] || body="$(cat)"
   local -r dir="${_TEST_TMP}/.mocks/${name}"
-  mkdir -p "${dir}"
+  mkdir -p "${dir}" "${_TEST_TMP}/.bin"
   : >"${dir}/calls"
   {
     printf '#!/usr/bin/env bash\n'
@@ -417,6 +427,7 @@ test::assert_file_equals() {
 # A new empty directory, removed with the case (or with the file outside one).
 # Usage: dir="$(test::tmp_dir)"
 test::tmp_dir() {
+  test::_case_dir
   mktemp -d "${_TEST_TMP:-${_TEST_SUITE_TMP:-${TMPDIR:-/tmp}}}/tmp.XXXXXX"
 }
 
@@ -447,10 +458,9 @@ test::mock_command() {
 
 # ── Internals ────────────────────────────────────────────────────────────────
 
-# Microseconds since the epoch (bash 5 EPOCHREALTIME, any locale separator).
-test::_now_us() {
-  local now="${EPOCHREALTIME}"
-  echo "${now//[!0-9]/}"
+# Makes the tmp dir of the current case, unless it is there (or outside one).
+test::_case_dir() {
+  [[ -z "${_TEST_TMP}" || -d "${_TEST_TMP}" ]] || mkdir "${_TEST_TMP}"
 }
 
 # v1 assertions' failure. Usage: test::_fail <message> <line>...
@@ -466,19 +476,21 @@ test::_fail() {
 
 # "<line> <function>" for each test_* function of the file, unsorted.
 test::_discover() {
-  local name
+  local name line _file
+  local -a names
+  mapfile -t names < <(compgen -A function test_)
+  ((${#names[@]} > 0)) || return 0
   shopt -s extdebug
-  while read -r _ _ name; do
-    [[ "${name}" == test_* ]] || continue
-    declare -F "${name}" | awk '{ print $2, $1 }'
-  done < <(declare -F)
+  while read -r name line _file; do
+    echo "${line} ${name}"
+  done < <(declare -F "${names[@]}")
   shopt -u extdebug
 }
 
-# test_should_add_two_integers → "should add two integers"
+# test_should_add_two_integers → "should add two integers", in _TEST_OUT.
 test::_describe() {
-  local d="${1#test_}"
-  echo "${d//_/ }"
+  _TEST_OUT="${1#test_}"
+  _TEST_OUT="${_TEST_OUT//_/ }"
 }
 
 # The test file's path, relative to the git root (or the cwd) when inside it.
@@ -503,20 +515,21 @@ test::_record_case() {
   ((status != 0)) || state=passed
   ((status != _TEST_SKIP_STATUS)) || state=skipped
   ((keep_log == 0)) || output="$(sed $'s/\033\\[[0-9;?]*[a-zA-Z]//g' "${log}")"
-  printf '%s\t%s\t%s\t%s\n' "${state}" "${ms}" "$(test::_escape "${name}")" "$(test::_escape "${output}")" \
-    >>"${BASHX_CASES_FILE}"
+  test::_escape "${name}"
+  local -r escaped_name="${_TEST_OUT}"
+  test::_escape "${output}"
+  printf '%s\t%s\t%s\t%s\n' "${state}" "${ms}" "${escaped_name}" "${_TEST_OUT}" >>"${BASHX_CASES_FILE}"
 }
 
 # <text> on one line: backslash, tab, newline and carriage return written \\,
-# \t, \n and \r (printf %b reads it back).
+# \t, \n and \r (printf %b reads it back), in _TEST_OUT.
 # Usage: test::_escape <text>
 test::_escape() {
   local s="$1"
   s="${s//\\/\\\\}"
   s="${s//$'\t'/\\t}"
   s="${s//$'\n'/\\n}"
-  s="${s//$'\r'/\\r}"
-  printf '%s' "${s}"
+  _TEST_OUT="${s//$'\r'/\\r}"
 }
 
 # Counts for the runner (bashx test); the exit code stays the pass/fail signal.
@@ -547,7 +560,7 @@ test::_on_exit() {
     test::summary || status=1
   fi
   ((_TEST_FAILED == 0)) || status=1
-  [[ -z "${_TEST_SUITE_TMP}" ]] || rm -rf -- "${_TEST_SUITE_TMP}"
+  [[ -z "${_TEST_WORK}" ]] || rm -rf -- "${_TEST_WORK}"
   exit "${status}"
 }
 trap test::_on_exit EXIT
