@@ -5,11 +5,20 @@
 ```bash
 bashx test                 # every *.test.sh under the git root (or the current dir)
 bashx test tests/          # under another root
+bashx test a.test.sh b/    # some files, or several directories
 bashx test --kind=unit     # only *.unit.test.sh
 bashx test --filter=retry  # only the cases whose description contains "retry"
 bashx test -v              # also show what passing cases print
 bash path/to/x.test.sh     # one file, without the runner
 BASHX_FILTER=retry bash path/to/x.test.sh
+```
+
+In a pre-push hook, the tests changed by the branch, with the runner's
+parallelism, deadlines and `# @requires`:
+
+```bash
+mapfile -t tests < <(git diff --name-only --diff-filter=d origin/main... -- '*.test.sh')
+((${#tests[@]} == 0)) || bashx test "${tests[@]}"
 ```
 
 ## What the runner does

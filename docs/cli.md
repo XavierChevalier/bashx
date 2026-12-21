@@ -23,12 +23,17 @@ An unknown command exits with code 2.
 ## bashx test
 
 ```text
-bashx test [options] [<root>]
+bashx test [options] [<path>...]
 ```
 
-Runs every `*.test.sh` under `<root>`. Without `<root>`: the git root of the
-current directory, or the current directory outside git. Details:
+Runs the test files given, and every `*.test.sh` under the directories given.
+Without a path: the git root of the current directory, or the current
+directory outside git. A path that does not exist exits with code 2. Details:
 [Running tests](running-tests.md).
+
+Paths are shown from `<root>`: the directory given when it is the only path,
+otherwise the git root (or the current directory). `--kind` picks files in
+the directories; a file given by its name always runs.
 
 | Option | Default | Effect |
 | --- | --- | --- |
@@ -52,6 +57,7 @@ Options use the `--name=value` form (no space).
 ```bash
 bashx test                                    # the whole project
 bashx test tests/integration                  # one directory
+bashx test a.test.sh lib/b.test.sh            # some files
 bashx test --kind=unit --jobs=4               # unit tests, 4 at a time
 bashx test --timeout=300 --report=junit       # slow suite, JUnit for the CI
 bashx test --shard=2/3                        # second third of the files

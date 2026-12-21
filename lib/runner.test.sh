@@ -23,9 +23,7 @@ write_bashx_file() {
 }
 
 run_runner() {
-  local -r root="$1"
-  shift
-  BASHX_PLAIN_OUTPUT=1 "${BASHX}" test --jobs=2 "$@" "${root}"
+  BASHX_PLAIN_OUTPUT=1 "${BASHX}" test --jobs=2 "$@"
 }
 
 test_should_run_every_test_file_under_the_root() {
@@ -366,6 +364,34 @@ test::main'
   assert "${out}" !contains "said by keep"  # quiet by default
 }
 
+# What a pre-push hook does with the tests of the changed files.
+test_should_run_the_files_and_directories_given() {
+  local tmp
+  tmp="$(test::tmp_dir)"
+  write_stub "${tmp}/a.test.sh" 'echo ran-a'
+  write_stub "${tmp}/b.test.sh" 'echo ran-b; exit 1'
+  write_stub "${tmp}/sub/c.test.sh" 'echo ran-c'
+  write_stub "${tmp}/sub/d.test.sh" 'echo ran-d'
+  git -C "${tmp}" init -q
+  cd "${tmp}/sub" || return
+  capture run_runner ../a.test.sh
+  assert "${STATUS}" == 0
+  assert "${STDOUT}" contains "ran-a"
+  assert "${STDOUT}" contains "1 passed, 0 failed, 1 total"
+  capture run_runner ../sub ../b.test.sh c.test.sh  # c.test.sh is in ../sub too
+  assert "${STATUS}" == 1
+  assert "${STDOUT}" !contains "ran-a"
+  assert "$(grep -c ran-c <<<"${STDOUT}")" == 1
+  assert "${STDOUT}" contains "2 passed, 1 failed, 3 total"
+  assert "${STDOUT}" contains "  • b.test.sh"  # from the git root
+}
+
+test_should_refuse_a_path_that_does_not_exist() {
+  capture run_runner /nope.test.sh
+  assert "${STATUS}" == 2
+  assert "${STDERR}" contains "No such file or directory: /nope.test.sh"
+}
+
 test_should_print_its_help() {
-  assert "$("${BASHX}" test --help)" contains "Usage: bashx test [options] [<root>]"
+  assert "$("${BASHX}" test --help)" contains "Usage: bashx test [options] [<path>...]"
 }

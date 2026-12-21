@@ -14,7 +14,7 @@ func usage() {
 
 Usage: bashx <command> [options]
 
-  test [<root>]            run every *.test.sh under <root>
+  test [<path>...]         run test files, or every *.test.sh under a directory
   test --coverage=DIR      ... and measure line coverage
   coverage report <tsv>    score a coverage run again (filters, formats)
   mutate <script.sh>...    mutation testing: do the tests notice a change?
