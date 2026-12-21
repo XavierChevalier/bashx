@@ -102,8 +102,9 @@ test::init() {
 # closed, a private tmp dir and bin dir (see test::tmp_dir, mock), between
 # before_each and after_each. Its output is shown only when it fails or is
 # skipped, or always with BASHX_VERBOSE. With BASHX_FILTER, runs only the
-# cases whose description contains it. The case sees the locals of test::run
-# and test::main: they are all named _test_*, to hide no variable of the file.
+# cases whose description contains it. With BASHX_FAIL_FAST, the first failed
+# case ends the file. The case sees the locals of test::run and test::main: they
+# are all named _test_*, to hide no variable of the file.
 # Usage: test::run "<description>" <function> [args...]
 test::run() {
   local _test_name="$1"
@@ -151,7 +152,9 @@ test::run() {
   ((show_log == 0)) || sed 's/^/│    /' "${_test_dir}.log"
   [[ -z "${BASHX_CASES_FILE:-}" ]] || test::_record_case "${_test_name}" "${_test_status}" "${ms}" "$((show_log == 1))" "${_test_dir}.log"
   [[ ! -e "${_test_dir}" ]] || rm -rf -- "${_test_dir:?}"
-  return 0
+  if ((_TEST_FAILED > 0)) && [[ -n "${BASHX_FAIL_FAST:-}" ]]; then
+    test::summary || exit 1
+  fi
 }
 
 # Ends the current case as skipped, with an optional reason.

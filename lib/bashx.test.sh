@@ -595,6 +595,22 @@ test::main'
   assert "${OUT}" contains "All 1 tests passed"
 }
 
+test_should_stop_at_the_first_failed_case_with_fail_fast() {
+  local tmp
+  tmp="$(test::tmp_dir)"
+  write_suite "${tmp}/fast.test.sh" '
+test_passes() { :; }
+test_fails() { false; }
+test_never_runs() { :; }'
+  export BASHX_FAIL_FAST=1
+  run_suite "${tmp}/fast.test.sh"
+  echo "${OUT}"
+  assert "${RC}" == 1
+  assert "${OUT}" !contains "never runs"
+  assert "${OUT}" contains "Failed: 1 / Passed: 1 / Total: 2"
+  assert "$(grep -c '└' <<<"${OUT}")" == 1  # one summary
+}
+
 test_should_close_the_stdin_of_a_case() {
   local tmp
   tmp="$(test::tmp_dir)"
