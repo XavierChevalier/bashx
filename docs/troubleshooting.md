@@ -51,6 +51,11 @@ went to stderr, which is shown under the case's `✗` line.
 Typical causes: an unset variable (`set -u`), `((n++))` with `n=0`, a
 `grep` that found nothing.
 
+**`✗ the case exited 0 before its end: what follows never ran`**
+The code under test called `exit 0` (or `exec`) in the case's own shell, which
+ended the case before its remaining checks. Give it a shell of its own:
+`capture main --help`, then check `${STATUS}` and `${STDOUT}`; or `(main)`.
+
 **A function under test goes on after a failed check**
 Bash ignores errexit in anything called from `if`, `while`, `!`, `||` or
 `&&`, so a check that relies on errexit does not stop the function there.
