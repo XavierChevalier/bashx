@@ -4,6 +4,13 @@ Every release is listed here, newest first. From 0.1.0 on, this file is
 written by the release workflow from the commit messages: see
 [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
+## [0.7.1](https://github.com/XavierChevalier/bashx/compare/v0.7.0...v0.7.1) (2026-12-22)
+
+
+### Performance
+
+* a case costs 2 ms instead of 14, and hides none of the file's variables ([#27](https://github.com/XavierChevalier/bashx/issues/27)) ([2d2e23a](https://github.com/XavierChevalier/bashx/commit/2d2e23a92ace18556f689e97679d392417507b7b))
+
 ## [0.7.0](https://github.com/XavierChevalier/bashx/compare/v0.6.0...v0.7.0) (2026-12-06)
 
 
