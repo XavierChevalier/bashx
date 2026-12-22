@@ -4,6 +4,19 @@ Every release is listed here, newest first. From 0.1.0 on, this file is
 written by the release workflow from the commit messages: see
 [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
+## [0.9.0](https://github.com/XavierChevalier/bashx/compare/v0.8.0...v0.9.0) (2026-12-22)
+
+
+### Features
+
+* bashx mutate --since=&lt;ref&gt; runs only the lines a branch changed ([#32](https://github.com/XavierChevalier/bashx/issues/32)) ([11be3ba](https://github.com/XavierChevalier/bashx/commit/11be3bab6785e59945aaf0526d5f56ecab73a9a6))
+* bashx test runs the files and directories given ([#30](https://github.com/XavierChevalier/bashx/issues/30)) ([a8b1183](https://github.com/XavierChevalier/bashx/commit/a8b1183ea2114fc3b0c9f463b4ce4a1f13da151b))
+
+
+### Performance
+
+* **mutate:** a mutant stops at its first failed case, and the jobs share one queue ([#31](https://github.com/XavierChevalier/bashx/issues/31)) ([4615ae4](https://github.com/XavierChevalier/bashx/commit/4615ae4f3f46765aaa058770fa5a211e4ce4b560))
+
 ## [0.8.0](https://github.com/XavierChevalier/bashx/compare/v0.7.1...v0.8.0) (2026-12-22)
 
 
