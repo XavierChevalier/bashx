@@ -28,7 +28,7 @@ One binary, on your `PATH`. With Go:
 
 <!-- x-release-please-start-version -->
 ```bash
-go install github.com/XavierChevalier/bashx/cmd/bashx@v0.7.1
+go install github.com/XavierChevalier/bashx/cmd/bashx@v0.8.0
 bashx version
 ```
 <!-- x-release-please-end -->

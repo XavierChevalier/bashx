@@ -4,6 +4,17 @@ Every release is listed here, newest first. From 0.1.0 on, this file is
 written by the release workflow from the commit messages: see
 [CONTRIBUTING.md](CONTRIBUTING.md#releases).
 
+## [0.8.0](https://github.com/XavierChevalier/bashx/compare/v0.7.1...v0.8.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* a case that ends on an `exit 0` of the code under test now fails: run that code with capture, or in a ( ). bashx test exits 1 when --filter matches no case (not with --shard).
+
+### Bug Fixes
+
+* a case that exits 0 before its end fails, and so does a filter that matches nothing ([#29](https://github.com/XavierChevalier/bashx/issues/29)) ([76fdb9b](https://github.com/XavierChevalier/bashx/commit/76fdb9b7c60e29f946af4679f823a995742238fc))
+
 ## [0.7.1](https://github.com/XavierChevalier/bashx/compare/v0.7.0...v0.7.1) (2026-12-22)
 
 
