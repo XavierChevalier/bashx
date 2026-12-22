@@ -32,7 +32,8 @@ mapfile -t tests < <(git diff --name-only --diff-filter=d origin/main... -- '*.t
   off in CI, outside a TTY and with `BASHX_PLAIN_OUTPUT=1`.
 - **Counts** cases from what each file reports. A file that does not use
   the API counts as one test, passed when it exits 0.
-- **Fails** (exit 1) when any file exits non-zero or reports a failed case.
+- **Fails** (exit 1) when any file exits non-zero or reports a failed case,
+  or when `--filter` matches no case.
 
 ```text
 🧪 ./calc.test.sh

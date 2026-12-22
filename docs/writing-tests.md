@@ -46,6 +46,9 @@ Each case runs:
   order.
 - **with errexit on**: the first failing command or assertion ends the case
   and marks it failed.
+- **to its end**: a case that exits 0 before its last line (the code under
+  test calls `exit 0`) fails, since the checks after it never ran. Run a
+  command that exits with `capture`, or in a `( )`.
 - **with its own tmp dir**: `test::tmp_dir` returns a new empty directory
   inside it, removed when the case ends.
 - **with stdin closed**: a `read` gets end of file instead of waiting.

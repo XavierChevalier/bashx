@@ -102,8 +102,9 @@ test::init() {
 # closed, a private tmp dir and bin dir (see test::tmp_dir, mock), between
 # before_each and after_each. Its output is shown only when it fails or is
 # skipped, or always with BASHX_VERBOSE. With BASHX_FILTER, runs only the
-# cases whose description contains it. The case sees the locals of test::run
-# and test::main: they are all named _test_*, to hide no variable of the file.
+# cases whose description contains it. A case that exits 0 before its end fails.
+# The case sees the locals of test::run and test::main: they are all named
+# _test_*, to hide no variable of the file.
 # Usage: test::run "<description>" <function> [args...]
 test::run() {
   local _test_name="$1"
@@ -127,11 +128,19 @@ test::run() {
     if declare -F after_each >/dev/null; then trap after_each EXIT; fi
     ! declare -F before_each >/dev/null || before_each
     "$@"
+    : >"${_test_dir}.completed"
   ) >"${_test_dir}.log" 2>&1 </dev/null
   _test_status=$?
   set -e
   # An assertion that failed under `if`, `||` or in a $( ) left its flag.
   [[ ! -e "${_test_dir}.failed" ]] || ((_test_status == _TEST_SKIP_STATUS)) || _test_status=1
+  # An `exit 0` (or an exec) in the code under test ended the case early: the
+  # checks after it never ran, so it proves nothing.
+  if ((_test_status == 0)) && [[ ! -e "${_test_dir}.completed" ]]; then
+    _test_status=1
+    echo "${_TEST_RED}✗ the case exited 0 before its end: what follows never ran${_TEST_RESET}" >>"${_test_dir}.log"
+    echo "  Run the command that exits with capture, or in a ( )." >>"${_test_dir}.log"
+  fi
 
   local ms=$(((${EPOCHREALTIME//[!0-9]/} - _test_start) / 1000))
   local duration="${ms}ms" show_log=1

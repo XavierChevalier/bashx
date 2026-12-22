@@ -710,10 +710,16 @@ func runnerMain(lib string, args []string) int {
 		}
 		fmt.Printf("\n📄 Report generated: test_report.%s\n", report)
 	}
-	if r.failed == 0 && len(failedPaths) == 0 {
-		return 0
+	if r.failed != 0 || len(failedPaths) > 0 {
+		return 1
 	}
-	return 1
+	// A filter that matches nothing is a typo, not a success. A shard may
+	// well hold none of the matching cases.
+	if filter := os.Getenv("BASHX_FILTER"); filter != "" && shardCount == 1 && r.total == 0 && r.skipped == 0 {
+		fmt.Fprintf(os.Stderr, "No case matches the filter: %s\n", filter)
+		return 1
+	}
+	return 0
 }
 
 func absDir(dir string) string {

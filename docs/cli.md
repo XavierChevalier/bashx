@@ -46,7 +46,7 @@ the directories; a file given by its name always runs.
 | `--coverage=DIR` | | Trace the run, write `DIR/covered.tsv`, print `🧭 Coverage: covered=… coverable=… pct=…`. See [Coverage](coverage.md). |
 | `--report=FORMAT` | | Also write `test_report.FORMAT` in the current directory: `markdown`, `json` or `junit`. |
 | `--annotate=github` | | After the summary, print one GitHub Actions `::error` command per failed case: the case name, its output, the test file and the line of the failed assertion in it. On a runner, GitHub shows them on the run and on the pull request diff. Paths are relative to `GITHUB_WORKSPACE`, or the current directory. |
-| `--filter=TEXT` | | Only the cases whose description contains `TEXT` (sets `BASHX_FILTER`). Files without a match report 0 cases. |
+| `--filter=TEXT` | | Only the cases whose description contains `TEXT` (sets `BASHX_FILTER`). Files without a match report 0 cases; exit 1 when no case matches at all (without `--shard`). |
 | `-v`, `--verbose` | | Show what passing cases print too (sets `BASHX_VERBOSE`). By default a case's output shows only when it fails or is skipped. |
 | `-h`, `--help` | | Print the help. |
 

@@ -364,6 +364,18 @@ test::main'
   assert "${out}" !contains "said by keep"  # quiet by default
 }
 
+# A typo in the filter runs nothing: that is not a success.
+test_should_fail_when_the_filter_matches_no_case() {
+  local tmp
+  tmp="$(test::tmp_dir)"
+  write_bashx_file "${tmp}/a.test.sh" "should keep"
+  capture run_runner "${tmp}" --filter=typo
+  assert "${STATUS}" == 1
+  assert "${STDERR}" contains "No case matches the filter: typo"
+  capture run_runner "${tmp}" --filter=typo --shard=1/2
+  assert "${STATUS}" == 0  # another shard may hold the matching cases
+}
+
 # What a pre-push hook does with the tests of the changed files.
 test_should_run_the_files_and_directories_given() {
   local tmp
