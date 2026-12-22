@@ -401,6 +401,7 @@ yourself. It records nothing; prefer [`mock`](#mock).
 | `BASHX_LIB` | `bashx`, or `bashx.sh` itself | Directory of `bashx.sh`. |
 | `BASHX_FILTER` | you, or `bashx test --filter` | Run only the cases whose description contains it. |
 | `BASHX_VERBOSE` | you, or `bashx test -v` | Any value: show what passing cases print. |
+| `BASHX_FAIL_FAST` | you, or `bashx mutate` | Any value: stop the file at its first failed case. |
 | `NO_COLOR` | you | Any value: no colours. Read when `bashx.sh` is sourced. |
 | `STATUS`, `STDOUT`, `STDERR` | `capture` | What the last captured command did. |
 

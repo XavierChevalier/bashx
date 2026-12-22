@@ -54,7 +54,11 @@ on the unmodified script first.
   (files git tracks, plus untracked ones that are not ignored), committed in
   a fresh git repo so `git` commands in tests still work. Your working tree
   is never written to; the copies are deleted at the end.
-- A mutant stops at the first test file that fails.
+- A mutant stops at the first case that fails (`BASHX_FAIL_FAST`): one is
+  enough to kill it, so a case that checks the main behaviour is worth
+  putting first.
+- The jobs take the mutants from one queue: a mutant that runs into its
+  deadline holds up one job only.
 - Only code is mutated: comments, trailing comments and heredoc bodies are
   left alone.
 
@@ -178,8 +182,9 @@ effect): they cost a lot and rarely find more. Use them as a spot check.
 
 ## Cost
 
-Every mutant runs the tests once. With `m` mutants, tests taking `t` seconds
-and `j` jobs, a run takes about `m × t / j`. Keep the tests of a script fast,
+Every mutant runs the tests once, up to the first failure. With `m` mutants,
+tests taking `t` seconds and `j` jobs, a run takes at most about
+`m × t / j`. Keep the tests of a script fast,
 run mutation on the scripts that matter, and use `-o` and `-m` to try it out.
 
 ## Limits

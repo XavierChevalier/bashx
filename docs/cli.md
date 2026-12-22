@@ -230,6 +230,7 @@ Also `bashx --version` and `bashx -v`.
 | `NO_COLOR` | test files, `bashx test` | Any value: no colours ([no-color.org](https://no-color.org)). |
 | `BASHX_FILTER` | test files | Run only the cases whose description contains it. Set by `--filter`; works with `bash x.test.sh` too. |
 | `BASHX_VERBOSE` | test files | Any value: show what passing cases print. Set by `-v`. |
+| `BASHX_FAIL_FAST` | test files | Any value: stop the file at its first failed case. Set by `bashx mutate`; works with `bash x.test.sh` too. |
 | `TMPDIR` | everything | Where temporary directories are created (default `/tmp`). |
 | `XDG_CACHE_HOME` | `bashx` | Where `bashx lib` writes the test API (default `~/.cache`; macOS: `~/Library/Caches`), under `bashx/`. |
 | `BASHX_LIB` | test files, `bashx` | Set by `bashx`; read by test files to find `bashx.sh`. Set it yourself to give the tests another copy of the API (a checkout of bashx). |

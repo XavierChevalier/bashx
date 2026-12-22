@@ -422,7 +422,7 @@ func runTest(lib, sandboxDir string, deadline time.Duration, testFile string) in
 	os.Remove(result)
 	cmd := exec.Command("bash", filepath.Base(testFile))
 	cmd.Dir = filepath.Join(sandboxDir, filepath.Dir(testFile))
-	cmd.Env = append(cmd.Environ(), "BASHX_RESULT_FILE="+result, "BASHX_LIB="+lib, "NO_COLOR=1")
+	cmd.Env = append(cmd.Environ(), "BASHX_RESULT_FILE="+result, "BASHX_LIB="+lib, "NO_COLOR=1", "BASHX_FAIL_FAST=1")
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	if err := cmd.Start(); err != nil {
 		return 127
@@ -484,8 +484,9 @@ type outcome struct {
 	ms     int64
 }
 
-// worker runs its mutants in one sandbox, restoring the script after.
-func worker(lib, sandboxDir, script string, deadline time.Duration, queue []mutant, tests []string, record func(int, outcome)) {
+// worker runs the mutants of the queue in one sandbox, restoring the script
+// after.
+func worker(lib, sandboxDir, script string, deadline time.Duration, queue <-chan mutant, tests []string, record func(int, outcome)) {
 	target := filepath.Join(sandboxDir, script)
 	data, err := os.ReadFile(target)
 	if err != nil {
@@ -494,7 +495,7 @@ func worker(lib, sandboxDir, script string, deadline time.Duration, queue []muta
 	st, _ := os.Stat(target)
 	original := fileLines(string(data))
 	defer os.WriteFile(target, data, st.Mode().Perm())
-	for _, m := range queue {
+	for m := range queue {
 		start := time.Now()
 		os.WriteFile(target, []byte(apply(original, m.changes)), st.Mode().Perm())
 		status := "survived"
@@ -1021,17 +1022,20 @@ func runScript(lib string, sandboxes []string, script string, ops []operator, o 
 		run.outcomes[id] = out
 		mu.Unlock()
 	}
+	// One queue for all the jobs: a mutant that runs into its deadline holds
+	// up one job, not the mutants that would have waited behind it.
+	queue := make(chan mutant, len(ms))
+	for _, m := range ms {
+		queue <- m
+	}
+	close(queue)
 	var wg sync.WaitGroup
 	for w := 0; w < jobs; w++ {
-		var queue []mutant
-		for i := w; i < len(ms); i += jobs {
-			queue = append(queue, ms[i])
-		}
 		wg.Add(1)
-		go func(w int, queue []mutant) {
+		go func(w int) {
 			defer wg.Done()
 			worker(lib, sandboxes[w], script, deadline, queue, tests, record)
-		}(w, queue)
+		}(w)
 	}
 	progress(&wg, len(ms), func() int {
 		mu.Lock()
