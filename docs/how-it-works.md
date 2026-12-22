@@ -48,20 +48,27 @@ set +e
   trap after_each EXIT                     # when after_each exists
   before_each                              # when it exists
   "$@"                                     # the case
-) >"<case dir>/.log" 2>&1 </dev/null
-status=$?
+) >"<case dir>.log" 2>&1 </dev/null
+_test_status=$?
 set -e
-[[ ! -e "<case dir>/.failed" ]] || status=1
+[[ ! -e "<case dir>.failed" ]] || _test_status=1
 ```
+
+- A case that only asserts costs one fork, its subshell (about 2 ms): the case
+  dir is made when `test::tmp_dir` or `mock` first needs it, and bashx's own
+  functions return through a variable, not a `$( )`.
+- The locals of `test::run`, `test::main` and `capture` start with `_test_`:
+  bash shows a function the locals of its callers, so a local named `name`
+  would hide the file's.
 
 - The subshell is why nothing a case changes reaches the next one.
 - `set -e` inside, and the subshell not being on the left of `||`, is why the
   first failure ends the case. (Bash turns errexit off in the whole left side
   of `||` and `&&`, including the functions it calls: a `( … ) || failed=1`
   would ignore failures.)
-- A failed `assert` does not rely on errexit: it creates `.failed` and exits.
+- A failed `assert` does not rely on errexit: it creates `<case dir>.failed` and exits.
   Under `if` or `||` it still ends the case; in a `$( )` it only leaves the
-  substitution, but `.failed` marks the case failed anyway.
+  substitution, but that file marks the case failed anyway.
 - The log is printed under the case when it fails or is skipped, or always
   with `BASHX_VERBOSE`.
 - Exit status 77 means skipped (`test::skip` exits with it).
