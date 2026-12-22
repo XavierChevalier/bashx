@@ -17,9 +17,10 @@ import (
 	"time"
 )
 
-const runnerUsage = `Usage: bashx test [options] [<root>]
+const runnerUsage = `Usage: bashx test [options] [<path>...]
 
-Runs every *.test.sh under <root> (default: the git root, or the current dir).
+Runs the test files given, and every *.test.sh under the directories given
+(default: the git root, or the current dir).
 
   --kind=KIND             only *.KIND.test.sh (e.g. unit, integration)
   --jobs=N                files run in parallel (default: CPU count, BASHX_JOBS)
@@ -121,6 +122,49 @@ func discover(root, kind string) []string {
 	})
 	sort.Strings(files)
 	return files
+}
+
+// testFiles lists what the paths given stand for: a file is run as it is, a
+// directory stands for the test files under it. The root is what paths are
+// shown from and where .bashx/ is: the directory when it is the only path,
+// else the git root (or the current directory).
+func testFiles(paths []string, kind string) (root string, files []string, err error) {
+	if len(paths) == 1 {
+		if st, err := os.Stat(paths[0]); err == nil && st.IsDir() {
+			root = absDir(paths[0])
+			return root, discover(root, kind), nil
+		}
+	}
+	root = projectRoot()
+	if len(paths) == 0 {
+		return root, discover(root, kind), nil
+	}
+	seen := map[string]bool{}
+	for _, path := range paths {
+		st, err := os.Stat(path)
+		if err != nil {
+			return "", nil, fmt.Errorf("No such file or directory: %s", path)
+		}
+		found := []string{absDir(path)}
+		if st.IsDir() {
+			found = discover(found[0], kind)
+		}
+		for _, file := range found {
+			if !seen[file] {
+				seen[file] = true
+				files = append(files, file)
+			}
+		}
+	}
+	return root, files, nil
+}
+
+// projectRoot is the git root of the current directory, or it.
+func projectRoot() string {
+	if out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output(); err == nil {
+		return absDir(strings.TrimSpace(string(out)))
+	}
+	return absDir(".")
 }
 
 // plan returns the files of shard index/count, longest first (LPT).
@@ -482,7 +526,8 @@ func runnerMain(lib string, args []string) int {
 		timeoutStr = "60"
 	}
 	shard := "1/1"
-	var durations, recordDurations, coverageDir, report, annotate, root string
+	var durations, recordDurations, coverageDir, report, annotate string
+	var paths []string
 	for _, arg := range args {
 		key, value, _ := strings.Cut(arg, "=")
 		switch {
@@ -515,25 +560,13 @@ func runnerMain(lib string, args []string) int {
 			fmt.Fprintf(os.Stderr, "Unknown option: %s\n%s", arg, runnerUsage)
 			return 2
 		default:
-			root = arg
-		}
-	}
-	if root == "" {
-		if out, err := exec.Command("git", "rev-parse", "--show-toplevel").Output(); err == nil {
-			root = strings.TrimSpace(string(out))
-		} else {
-			root, _ = os.Getwd()
+			paths = append(paths, arg)
 		}
 	}
 	if annotate != "" && annotate != "github" {
 		fmt.Fprintf(os.Stderr, "Unknown annotation format: %s (github)\n", annotate)
 		return 2
 	}
-	if st, err := os.Stat(root); err != nil || !st.IsDir() {
-		fmt.Fprintf(os.Stderr, "Not a directory: %s\n", root)
-		return 2
-	}
-	root = absDir(root)
 	if jobsStr == "" {
 		jobsStr = strconv.Itoa(runtime.NumCPU())
 	}
@@ -557,17 +590,21 @@ func runnerMain(lib string, args []string) int {
 	}
 	jobs, _ := strconv.Atoi(jobsStr)
 	timeout, _ := strconv.Atoi(timeoutStr)
+
+	root, all, err := testFiles(paths, kind)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 2
+	}
 	if durations == "" {
 		durations = root + "/.bashx/durations.tsv"
 	}
-
-	all := discover(root, kind)
 	if len(all) == 0 {
 		k, dk := "", ""
 		if kind != "" {
 			k, dk = kind+" ", "."+kind
 		}
-		fmt.Fprintf(os.Stderr, "No %stest files (*%s.test.sh) under %s\n", k, dk, root)
+		fmt.Fprintf(os.Stderr, "No %stest files (*%s.test.sh) under %s\n", k, dk, strings.Join(append(paths, root)[:max(1, len(paths))], ", "))
 		return 1
 	}
 	files := plan(root, durations, shardIndex, shardCount, all)
