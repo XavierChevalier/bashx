@@ -81,6 +81,29 @@ test::summary'
   assert "${OUT}" contains "✗ Failed: 2 / Passed: 0 / Total: 2"
 }
 
+# The code under test calls `exit 0` in the case's own shell: the checks after
+# it never run, and the case would pass whatever they say.
+test_should_fail_a_case_that_exits_0_before_its_end() {
+  local tmp
+  tmp="$(test::tmp_dir)"
+  write_suite "${tmp}/early.test.sh" '
+main() { echo done; exit 0; }
+test_after_an_exit() { main; assert 1 == 2; }
+test_after_a_sourced_exit() { source <(echo "exit 0"); assert 1 == 2; }
+test_after_an_exec() { exec true; assert 1 == 2; }
+test_captured() { capture main; assert "${STATUS}" == 0; }
+test_in_a_subshell() { (main); }
+test_skipped() { test::skip "not here"; }'
+  run_suite "${tmp}/early.test.sh"
+  echo "${OUT}"
+  assert "${RC}" == 1
+  assert "${OUT}" contains "✗ after an exit ("
+  assert "${OUT}" contains "✗ after a sourced exit ("
+  assert "${OUT}" contains "✗ after an exec ("
+  assert "${OUT}" contains "the case exited 0 before its end"
+  assert "${OUT}" contains "Failed: 3 / Passed: 2 / Skipped: 1 / Total: 6"
+}
+
 test_should_fail_the_file_when_the_summary_is_forgotten() {
   local tmp
   tmp="$(test::tmp_dir)"
