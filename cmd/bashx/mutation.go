@@ -29,6 +29,7 @@ import (
 )
 
 const mutationUsage = `Usage: bashx mutate [options] <script.sh>...
+       bashx mutate --since=<ref> [options] [<script.sh>...]
 
 Mutates each script, runs its tests (<dir>/<name>.test.sh and
 <dir>/<name>.*.test.sh by default) against every mutant, prints a Markdown
@@ -38,6 +39,8 @@ report.
   -o <ops>      operators or groups, comma-separated (default: all; see -L)
   -k <order>    1 = one mutation per mutant, 2 = pairs on two lines (default: 1)
   -m <max>      run at most <max> mutants, sampled deterministically (default: all)
+  --since=<ref> only the lines changed since the branch left <ref>, not
+                committed yet included (default scripts: the changed ones)
   -j <jobs>     parallel project copies (default: CPU count)
   -T <seconds>  per-test deadline (default: 3 x baseline + 5, at least 10)
   -s <score>    exit 1 when a script scores under <score> % (default: off)
@@ -290,9 +293,10 @@ func sample(ms []mutant, max int) []mutant {
 	return out
 }
 
-// mutantsOf: the numbered mutants of a script for an order, sampled to max.
-func mutantsOf(content string, ops []operator, order, max int) []mutant {
-	ms := generate(content, ops)
+// mutantsOf: the numbered mutants of a script for an order, sampled to max,
+// on the lines keep accepts (all of them when it is nil).
+func mutantsOf(content string, ops []operator, order, max int, keep func(line int) bool) []mutant {
+	ms := onLines(generate(content, ops), keep)
 	if order == 2 {
 		ms = pairs(ms)
 	}
@@ -301,6 +305,20 @@ func mutantsOf(content string, ops []operator, order, max int) []mutant {
 		ms[i].id = i + 1
 	}
 	return ms
+}
+
+// onLines keeps the first-order mutants on the lines keep accepts.
+func onLines(ms []mutant, keep func(line int) bool) []mutant {
+	if keep == nil {
+		return ms
+	}
+	out := ms[:0]
+	for _, m := range ms {
+		if keep(m.changes[0].line) {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 // ownTests: <dir>/<name>.test.sh and <dir>/<name>.*.test.sh, relative to dir.
@@ -710,7 +728,17 @@ type mutationOptions struct {
 	order, max, jobs        int
 	deadline, minScore, tsv string
 	dry                     int // 1: count, 2: list the operators
+	since                   string
+	changes                 changedLines // nil without --since
 	scripts                 []string
+}
+
+// keep tells which lines of a script are mutated: nil for all.
+func (o mutationOptions) keep(script string) func(int) bool {
+	if o.changes == nil {
+		return nil
+	}
+	return func(line int) bool { return o.changes.has(script, line) }
 }
 
 var (
@@ -719,8 +747,8 @@ var (
 	secondRe = regexp.MustCompile(`^[0-9]+(\.[0-9]+)?$`)
 )
 
-// parseMutationArgs reads options as getopts "t:o:k:m:j:T:s:r:nLh" does:
-// up to the first operand. Returns the exit code to stop with, or -1.
+// parseMutationArgs reads options as getopts "t:o:k:m:j:T:s:r:nLh" does, plus
+// --since=<ref>: up to the first operand. Returns the exit code to stop with, or -1.
 func parseMutationArgs(args []string) (mutationOptions, int) {
 	o := mutationOptions{order: 1, jobs: cpuCount()}
 	orderS, maxS, jobsS := "1", "0", strconv.Itoa(o.jobs)
@@ -737,6 +765,10 @@ func parseMutationArgs(args []string) (mutationOptions, int) {
 		}
 		if len(a) < 2 || a[0] != '-' {
 			break
+		}
+		if ref, ok := strings.CutPrefix(a, "--since="); ok && ref != "" {
+			o.since = ref
+			continue
 		}
 		for j := 1; j < len(a); j++ {
 			c := a[j]
@@ -790,7 +822,7 @@ func parseMutationArgs(args []string) (mutationOptions, int) {
 	o.order, _ = strconv.Atoi(orderS)
 	o.max, _ = strconv.Atoi(maxS)
 	o.jobs, _ = strconv.Atoi(jobsS)
-	if o.dry != 2 && len(o.scripts) == 0 {
+	if o.dry != 2 && len(o.scripts) == 0 && o.since == "" {
 		return bad()
 	}
 	return o, -1
@@ -853,6 +885,26 @@ func mutationMain(lib string, args []string) int {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		return 2
 	}
+	if o.since != "" {
+		if o.changes, err = changesSince(root, o.since); err != nil {
+			fmt.Fprintln(os.Stderr, "error:", err)
+			return 2
+		}
+		if len(o.scripts) == 0 {
+			var untested []string
+			o.scripts, untested = changedScripts(root, o.changes, len(o.tests) > 0)
+			for i, s := range o.scripts {
+				o.scripts[i] = filepath.Join(root, s) // the paths of git are from the root
+			}
+			for _, s := range untested {
+				fmt.Fprintf(os.Stderr, "mutation: %s changed and has no test: left out\n", s)
+			}
+			if len(o.scripts) == 0 {
+				fmt.Printf("## Mutation testing\n\nNo tested script changed since %s.\n", o.since)
+				return 0
+			}
+		}
+	}
 	if !checkExemptions(root, o.scripts) {
 		return 2
 	}
@@ -869,7 +921,7 @@ func mutationMain(lib string, args []string) int {
 				fmt.Fprintln(os.Stderr, err)
 				return 1
 			}
-			first := generate(string(data), cfg.operatorsFor(rel, ops))
+			first := onLines(generate(string(data), cfg.operatorsFor(rel, ops)), o.keep(rel))
 			fmt.Printf("| `%s` | %d | %d | %d |\n", rel, strings.Count(string(data), "\n"), len(first), len(pairs(first)))
 		}
 		return 0
@@ -1010,7 +1062,7 @@ func runScript(lib string, sandboxes []string, script string, ops []operator, o 
 	if err != nil {
 		return nil, fmt.Errorf("error: %w", err)
 	}
-	ms := mutantsOf(string(data), ops, o.order, o.max)
+	ms := mutantsOf(string(data), ops, o.order, o.max, o.keep(script))
 	jobs := len(sandboxes)
 	fmt.Fprintf(os.Stderr, "mutation: %s: %d mutants, %d jobs, tests %d ms unmutated\n", script, len(ms), jobs, baselineMs)
 

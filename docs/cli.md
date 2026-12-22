@@ -147,6 +147,7 @@ it for you; use it only to work on traces collected another way (see
 
 ```text
 bashx mutate [options] <script>...
+bashx mutate --since=<ref> [options] [<script>...]
 ```
 
 Mutation testing of each `<script>` against its tests. Runs inside a git
@@ -158,6 +159,7 @@ repository. Details: [Mutation testing](mutation-testing.md).
 | `-o <ops>` | all operators | Comma-separated operator names or groups: `rel`, `str`, `arith`, `cond`, `logic`, `ret`, `bool`, `stmt-del`, or full names like `arith-add`. |
 | `-k <order>` | `1` | `1`: one mutation per mutant. `2`: two mutations, on two different lines. |
 | `-m <max>` | `0` (all) | Run at most `max` mutants, sampled the same way on every run. |
+| `--since=<ref>` | | Only the lines added or changed since the branch left `<ref>`, changes not committed yet included. Without `<script>`: the changed `*.sh` and `*.bash` files that have tests. |
 | `-j <jobs>` | CPU count | Parallel copies of the project. |
 | `-T <seconds>` | 3 × unmutated test time + 5, at least 10 | Deadline of one test file against one mutant. Past it, the mutant counts as killed (timeout). |
 | `-s <score>` | off | Exit 1 when a script's score is under `score` percent. |
@@ -175,6 +177,7 @@ bashx mutate -n lib/*.sh                           # how many mutants?
 bashx mutate -o rel,logic lib/backup.sh            # only comparisons and && / ||
 bashx mutate -t tests/backup_e2e.test.sh lib/backup.sh
 bashx mutate -s 90 lib/backup.sh                   # fail under 90 %
+bashx mutate --since=origin/main -s 80             # what this branch changed
 bashx mutate -k 2 -m 200 lib/backup.sh             # 200 sampled pairs
 bashx mutate -r mutants.tsv lib/backup.sh >report.md
 ```
@@ -190,7 +193,7 @@ stderr every 10 seconds.
 | --- | --- |
 | 0 | done (whatever the score, unless `-s`) |
 | 1 | a script scored under `-s`, or its tests fail before any mutation |
-| 2 | usage error, no operator matches `-o`, no test found for a script, not in a git repository |
+| 2 | usage error, no operator matches `-o`, no test found for a script, no common commit with the `--since` ref, not in a git repository |
 
 ---
 

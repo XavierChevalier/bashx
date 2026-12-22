@@ -90,14 +90,18 @@ stale or missing file only costs balance (an unknown file weighs one second).
 
 ## Mutation testing in CI
 
-A mutation run costs one test run per mutant: run it on the scripts that
-matter, on a schedule or on the scripts a PR changes, and gate on a score:
+A mutation run costs one test run per mutant: on a pull request, run it on the
+changed lines only, and gate on their score:
 
 ```yaml
-      - run: |
-          changed="$(git diff --name-only origin/main -- '*.sh' | grep -v '\.test\.sh$' || true)"
-          [ -z "${changed}" ] || bashx mutate -s 80 ${changed} >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # --since compares with the commit the branch started from
+      - run: bashx mutate --since=origin/${{ github.base_ref }} -s 80 >>"$GITHUB_STEP_SUMMARY"
 ```
+
+A changed script without tests is named on stderr and left out. Run whole
+scripts on a schedule.
 
 The report is Markdown, so it renders as is in the job summary or a PR
 comment.

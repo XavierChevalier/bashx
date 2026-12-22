@@ -216,3 +216,32 @@ test_should_run_sampled_pairs_against_the_given_test() {
   assert "${out}" contains "| **Total** |  | 2 | 2 | 0 | 0 | 0 | 100.0% |"
   assert "${out}" contains "combination of"
 }
+
+test_should_mutate_only_the_lines_changed_since_a_branch() {
+  local dir out err
+  dir="$(test::tmp_dir)/repo"
+  make_fixture_repo "${dir}"
+  git -C "${dir}" checkout -q -b main
+  git -C "${dir}" add .
+  git -C "${dir}" -c user.name=t -c user.email=t@t commit -qm base
+  git -C "${dir}" checkout -q -b topic
+  assert "$(cd "${dir}" && "${BASHX}" mutate --since=main 2>&1)" contains "No tested script changed since main."
+
+  printf '%s\n' 'is_ten() { [[ "$1" -eq 10 ]]; }' >>"${dir}/lib.sh"  # not committed
+  printf '%s\n' '[[ "$1" -gt 1 ]]' >"${dir}/untested.sh"
+  err="$(test::tmp_dir)/err"
+  mkdir "${dir}/sub"
+  out="$(cd "${dir}/sub" && "${BASHX}" mutate --since=main -j 1 -o rel 2>"${err}")"
+  assert "${out}" contains "\`lib.sh:4\` rel-eq"
+  assert "${out}" contains "| **Total** |  | 1 | 0 | 0 | 1 | 0 | 0.0% |"
+  assert "$(<"${err}")" contains "untested.sh changed and has no test: left out"
+}
+
+test_should_refuse_a_since_ref_git_does_not_know() {
+  local dir out rc=0
+  dir="$(test::tmp_dir)/repo"
+  make_fixture_repo "${dir}"
+  out="$(cd "${dir}" && "${BASHX}" mutate --since=nowhere 2>&1)" || rc=$?
+  assert "${rc}" == 2
+  assert "${out}" contains "no common commit with nowhere"
+}
